@@ -10,12 +10,56 @@ institution.
 1. Open the Supabase project dashboard and choose **SQL Editor**.
 2. Open `supabase/migrations/202612010001_create_profiles.sql` in this project.
 3. Paste the SQL into a new query and run it.
+4. Run `supabase/migrations/202612020001_admin_approval_workflows.sql` to add
+   approval audit fields and administrator-only RPC functions.
 
 This creates a profile row when an Auth user is created. Row-level security
 allows each signed-in user to read only their own profile. Public signup cannot
 choose a privileged role. Student profiles start with `account_status = 'pending'`;
 the institution should verify the admission number and approve the student
 before future protected course data is exposed.
+
+## Role and account status behavior
+
+Email confirmation and institutional approval are separate checks. Supabase
+Auth's `email_confirmed_at` confirms the email; `profiles.account_status`
+records institutional approval. EduFlow allows a workspace only when the email
+is confirmed, the profile role is recognized, and `account_status = 'active'`.
+`pending` goes to the verification page, `suspended` is denied, and missing or
+unsupported profile data produces an account configuration error. The
+`lecturer_pending` role remains pending even if its status field is changed.
+
+The public signup trigger always creates a pending student. Do not promote roles
+or approve applications with direct browser writes. The Pending approvals page
+uses the database `admin_review_account` function. It checks the caller's active
+administrator profile, locks the pending applicant, requires confirmed email
+for approval, updates the existing role/status fields, and records the reviewer
+and timestamp. Rejections use `account_status = 'suspended'` and record a
+rejection timestamp and reviewer. Student accounts keep the `student` role;
+approved `lecturer_pending` profiles become `lecturer`.
+
+## Provision the first administrator
+
+No public signup creates an administrator. A trusted project owner must first
+identify and verify an existing Auth user, then promote that user's profile from
+the Supabase SQL Editor. Replace the UUID with the intended user's UUID from
+**Authentication → Users**:
+
+```sql
+update public.profiles
+set role = 'administrator', account_status = 'active'
+where id = 'AUTH-USER-UUID'
+  and exists (
+    select 1
+    from auth.users
+    where auth.users.id = public.profiles.id
+      and auth.users.email_confirmed_at is not null
+  );
+```
+
+Confirm exactly one profile was updated. The migration revokes profile writes
+from browser clients. Never grant an administrator role from browser metadata,
+or expose a service-role key in the app.
 
 ## Configure email confirmation and redirects
 
@@ -45,6 +89,11 @@ Supabase secret or service-role key to a `VITE_` variable or the browser app.
 
 The public form deliberately does not create lecturer or administrator roles.
 Lecturer self-registration remains blocked until a server-verified invitation
-flow is implemented. An authorized institution administrator can approve a
-lecturer through a trusted administrative process. Do not grant roles using
-browser-side metadata.
+flow is implemented. Institution staff may provision a `lecturer_pending`
+profile using a trusted process; an active administrator can then approve it.
+No course, department, assignment, exam, attendance, or results tables exist in
+this foundation yet, so those sections show explicit empty states. When those
+tables are added, give each table its own RLS policies before displaying
+institutional records; the existing `profiles` policy protects only the
+signed-in user's profile. Admin RPC functions expose only the data needed by
+the verified administrator and validate the administrator role server-side.

@@ -1,6 +1,6 @@
 import RoleDashboardHome from "../pages/RoleDashboardHome.jsx";
 
-// Student entry point; detailed student features will be added in later phases.
-export default function StudentDashboard() {
-  return <RoleDashboardHome roleKey="student" />;
+// Student-specific workspace overview using the authenticated student profile.
+export default function StudentDashboard({ profile }) {
+  return <RoleDashboardHome roleKey="student" profile={profile} />;
 }

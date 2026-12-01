@@ -1,6 +1,6 @@
 # EduFlow LMS
 
-EduFlow LMS is a React application foundation for colleges and TVET institutions in Kenya. It includes a public landing page, Supabase email authentication, a student profile table with row-level security, and clearly labelled role interface previews. Course, assignment, examination, results and attendance workflows are future features; the previews do not contain live college records.
+EduFlow LMS is a React application foundation for colleges and TVET institutions in Kenya. It includes a public landing page, Supabase email authentication, profile-based role routing, and distinct student, lecturer and administrator workspaces. The workspace shells are connected to the signed-in profile, but course, assignment, examination, results and attendance records are not implemented yet and therefore show empty states.
 
 ## Technology
 
@@ -40,14 +40,18 @@ Vite writes the production site to `dist/`. The build uses relative asset paths 
 
 ## Supabase setup
 
-1. Run the SQL migration in `supabase/migrations/202612010001_create_profiles.sql` in the Supabase SQL Editor.
-2. In **Authentication → URL Configuration**, set the Site URL to `https://merab45.github.io/eduflow-lms/` and allow that URL plus `https://merab45.github.io/eduflow-lms/**` and `http://localhost:5180/**` as redirect URLs.
-3. Keep email confirmation enabled and configure production SMTP before relying on confirmation or reset emails.
-4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local development.
+1. Run `supabase/migrations/202612010001_create_profiles.sql` in the Supabase SQL Editor if the `profiles` table is not already installed.
+2. Run `supabase/migrations/202612020001_admin_approval_workflows.sql` to add approval audit columns and admin-only RPCs.
+3. Follow `supabase/SETUP.md` to securely provision the first administrator. Never make the first public signup an admin automatically.
+4. In **Authentication → URL Configuration**, set the Site URL to `https://merab45.github.io/eduflow-lms/` and allow that URL plus `https://merab45.github.io/eduflow-lms/**` and `http://localhost:5180/**` as redirect URLs.
+5. Keep email confirmation enabled and configure production SMTP before relying on confirmation or reset emails.
+6. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local development.
 
-The public form creates student accounts only. The database trigger assigns the student role and pending status; it ignores browser role claims. Lecturer/admin access requires a trusted institution-managed process. Lecturer self-registration is intentionally unavailable until a server-verified invitation and approval workflow exists. Do not relax RLS to make the client work.
+The public form creates student accounts only. The database trigger assigns the student role and pending status; it ignores browser role claims. Only an email-confirmed profile with `account_status = 'active'` and a supported role can enter its matching workspace. Pending accounts go to verification, suspended accounts are denied, and missing/unsupported profiles show an explicit configuration error. After the first admin is provisioned, the Pending approvals page reads and reviews pending profiles through database functions that recheck the administrator role. Lecturer self-registration is intentionally unavailable until a server-verified invitation flow exists. Do not relax RLS to make the client work.
 
-If either environment variable is missing, the app shows an Auth configuration message. Dashboard screens remain sample previews and do not load protected academic data. A successful sign-in does not mean course and assessment features have been implemented.
+The role routes are represented with query URLs so direct links and refresh work on GitHub Pages without SPA server rewrites. Examples include `/?page=student/dashboard`, `/?page=lecturer/courses`, and `/?page=admin/reports`. The app also recognizes the corresponding path routes in local Vite development.
+
+If either environment variable or the admin migration is missing, the affected screen shows a configuration message. A successful sign-in confirms only the Supabase identity/profile and workspace access; it does not mean course and assessment features have been implemented. The approval RPCs still need to be applied and exercised against Supabase before the approval workflow can be considered verified.
 
 ## GitHub Pages
 
@@ -78,13 +82,13 @@ src/
   components/       Shared UI controls
   config/           Role and navigation configuration
   features/         Future academic feature modules
-  layouts/          Student, lecturer and administrator previews
+  layouts/          Student, lecturer and administrator workspace entry points
   lib/              Supabase client setup
-  pages/            Landing, login, registration and preview pages
-  App.jsx           Application composition and query-based page navigation
+  pages/            Landing, login, registration, approvals and role workspace views
+  App.jsx           Application composition, profile checks and query-based routing
   styles.css        Shared design tokens and application styles
 supabase/
-  migrations/       Profile schema, trigger and RLS policy
+  migrations/       Profile schema, RLS and administrator approval RPCs
   SETUP.md          Supabase setup notes
 public/             Favicon and social preview image
 .github/workflows/  GitHub Pages build and deployment

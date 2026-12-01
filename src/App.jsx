@@ -5,7 +5,6 @@ import {
   ChevronDown,
   CircleHelp,
   Construction,
-  Eye,
   LockKeyhole,
   LoaderCircle,
   LogOut,
@@ -13,22 +12,24 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   Search,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
-import { Brand, Button, Card, DataTable, TextField } from "./components/ui.jsx";
+import { Brand, Button, Card, TextField } from "./components/ui.jsx";
 import { roleMeta } from "./config/roles.js";
 import AdministratorDashboard from "./layouts/AdministratorDashboard.jsx";
 import LecturerDashboard from "./layouts/LecturerDashboard.jsx";
 import StudentDashboard from "./layouts/StudentDashboard.jsx";
 import { authConfigurationError, supabase } from "./lib/supabase.js";
 import CreateAccountPage from "./pages/CreateAccountPage.jsx";
+import AdminApprovalsPage from "./pages/AdminApprovalsPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
 /** Public sign-in interface connected to Supabase Auth. */
-function LoginPage({ onPreview, onRegister, onSignIn, onResetPassword }) {
+function LoginPage({ onRegister, onSignIn, onResetPassword }) {
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -217,27 +218,6 @@ function LoginPage({ onPreview, onRegister, onSignIn, onResetPassword }) {
               college administrator if you need help.
             </p>
           </div>
-          <div className="preview-box">
-            <span className="preview-eyebrow">
-              <Eye size={14} /> INTERFACE PREVIEWS
-            </span>
-            <p>
-              Explore the role layouts. These previews don’t sign you in or load
-              live data.
-            </p>
-            <div className="preview-links">
-              {Object.entries(roleMeta).map(([key, role]) => {
-                const RoleIcon = role.icon;
-                return (
-                  <button key={key} onClick={() => onPreview(key)}>
-                    <RoleIcon size={15} />
-                    <span>{role.label}</span>
-                    <ArrowRight size={13} />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
           <div className="login-footer">
             © 2025 EduFlow LMS <span>·</span> Made for learning in Kenya
           </div>
@@ -329,8 +309,11 @@ function PasswordResetPage({ onUpdatePassword, onBackToLogin }) {
   );
 }
 
-/** Shared top navigation for the three role-based interface previews. */
-function Topbar({ role, onMenu, onExit }) {
+/** Shared top navigation for authenticated role workspaces. */
+function Topbar({ role, profile, onMenu, onExit }) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileName = profile?.full_name?.trim() || role.label;
+
   return (
     <header className="topbar">
       <button
@@ -343,11 +326,11 @@ function Topbar({ role, onMenu, onExit }) {
       <div className="topbar-context">
         <span>EduFlow LMS</span>
         <b>/</b>
-        <span>{role.label} preview</span>
+        <span>{role.label} workspace</span>
       </div>
       <div className="topbar-actions">
         <span className="preview-pill">
-          <Eye size={13} /> Preview mode
+          <ShieldCheck size={13} /> Signed in
         </span>
         <button className="icon-button" aria-label="Search">
           <Search size={18} />
@@ -357,13 +340,30 @@ function Topbar({ role, onMenu, onExit }) {
           <i />
         </button>
         <span className="top-divider" />
-        <div className="profile-chip">
-          <span className="avatar">{role.label.slice(0, 1)}</span>
-          <span className="profile-name">
-            {role.label}
-            <small>Interface preview</small>
-          </span>
-          <ChevronDown size={14} />
+        <div className="profile-menu-wrap">
+          <button
+            className="profile-chip"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={profileMenuOpen}
+            onClick={() => setProfileMenuOpen((open) => !open)}
+          >
+            <span className="avatar">{profileName.slice(0, 1)}</span>
+            <span className="profile-name">
+              {profileName}
+              <small>{role.label} account</small>
+            </span>
+            <ChevronDown size={14} />
+          </button>
+          {profileMenuOpen && (
+            <div className="profile-menu" role="menu">
+              <span className="profile-menu-title">{profileName}</span>
+              <span className="profile-menu-role">{role.label} · Active account</span>
+              <button type="button" role="menuitem" onClick={onExit}>
+                <LogOut size={14} /> Sign out
+              </button>
+            </div>
+          )}
         </div>
         <button className="exit-button" onClick={onExit}>
           <LogOut size={15} />
@@ -408,19 +408,19 @@ function Sidebar({
             <RoleIcon size={17} />
           </div>
           <span>
-            <b>EduFlow workspace</b>
-            <small>{role.label} interface</small>
+              <b>EduFlow workspace</b>
+              <small>{role.label} account</small>
           </span>
           <ChevronDown size={14} />
         </div>
         <span className="side-label">WORKSPACE</span>
         <nav className="side-nav" aria-label={`${role.label} navigation`}>
-          {role.items.map(([label, Icon]) => (
+          {role.items.map(([label, Icon, destination]) => (
             <button
               key={label}
-              className={active === label ? "side-link active" : "side-link"}
+              className={active === destination ? "side-link active" : "side-link"}
               onClick={() => {
-                onNavigate(label);
+                onNavigate(destination);
                 closeMobile();
               }}
             >
@@ -454,19 +454,19 @@ function Sidebar({
   );
 }
 
-/** Shared responsive shell for student, lecturer and administrator previews. */
-function DashboardLayout({ roleKey, children, onExit }) {
+/** Shared responsive shell; each role gets its own navigation and dashboard content. */
+function DashboardLayout({ roleKey, path, profile, children, onExit, onNavigate }) {
   const role = roleMeta[roleKey];
-  const [active, setActive] = useState("Overview");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const active = role.items.find(([, , destination]) => destination === path)?.[0] ?? "Overview";
 
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       <Sidebar
         roleKey={roleKey}
         active={active}
-        onNavigate={setActive}
+        onNavigate={onNavigate}
         onExit={onExit}
         mobileOpen={mobileOpen}
         closeMobile={() => setMobileOpen(false)}
@@ -474,6 +474,7 @@ function DashboardLayout({ roleKey, children, onExit }) {
       <div className="app-main">
         <Topbar
           role={role}
+          profile={profile}
           onMenu={() => setMobileOpen(true)}
           onExit={onExit}
         />
@@ -497,15 +498,33 @@ function DashboardLayout({ roleKey, children, onExit }) {
               <span>{collapsed ? "Expand menu" : "Collapse menu"}</span>
             </button>
           </div>
-          {active === "Overview" ? children : <ComingSoon title={active} />}
+          {path === "/admin/approvals" ? (
+            <AdminApprovalsPage />
+          ) : active === "Overview" ? (
+            children
+          ) : (
+            <ComingSoon title={active} />
+          )}
         </div>
         <footer className="app-footer">
           <span>© 2025 EduFlow LMS</span>
-          <span>Foundation preview · Not connected to live college data</span>
+          <span>Course, assessment and academic records are not connected yet</span>
         </footer>
       </div>
     </div>
   );
+}
+
+function StudentDashboardLayout(props) {
+  return <DashboardLayout {...props} roleKey="student" />;
+}
+
+function LecturerDashboardLayout(props) {
+  return <DashboardLayout {...props} roleKey="lecturer" />;
+}
+
+function AdminDashboardLayout(props) {
+  return <DashboardLayout {...props} roleKey="administrator" />;
 }
 
 /** Placeholder view used until each workspace section has a real feature. */
@@ -526,40 +545,121 @@ function ComingSoon({ title }) {
   );
 }
 
-/** Connects each role preview to its own small layout entry component. */
-function RolePreview({ roleKey, onExit }) {
-  const views = {
-    student: <StudentDashboard />,
-    lecturer: <LecturerDashboard />,
-    administrator: <AdministratorDashboard />,
-  };
-
+function AuthStatusPage({
+  title,
+  message,
+  onLogin,
+  onSignOut,
+  onRefresh,
+  isRefreshing = false,
+  actionLabel = "Sign in",
+}) {
   return (
-    <DashboardLayout roleKey={roleKey} onExit={onExit}>
-      {views[roleKey]}
-    </DashboardLayout>
+    <main className="auth-status-page">
+      <Card className="auth-status-card">
+        <span className="login-icon"><ShieldCheck size={20} /></span>
+        <span className="eyebrow-label">EDUFLOW ACCOUNT</span>
+        <h1>{title}</h1>
+        <p>{message}</p>
+        <div className="auth-status-actions">
+          {onLogin && <Button onClick={onLogin}>{actionLabel}</Button>}
+          {onRefresh && (
+            <Button variant="quiet" onClick={onRefresh} disabled={isRefreshing}>
+              {isRefreshing ? <LoaderCircle className="auth-spinner" size={15} /> : <RefreshCw size={15} />}
+              Check approval status
+            </Button>
+          )}
+          {onSignOut && <Button variant="secondary" onClick={onSignOut}>Sign out</Button>}
+        </div>
+      </Card>
+    </main>
   );
 }
 
+function routeForProfile(session, profile) {
+  if (!profile) return "/account-configuration-error";
+
+  const emailConfirmed = Boolean(
+    session?.user?.email_confirmed_at || session?.user?.confirmed_at,
+  );
+  if (!emailConfirmed) return "/verification-pending";
+  if (profile.role === "lecturer_pending") return "/verification-pending";
+  if (profile.account_status === "pending") return "/verification-pending";
+  if (profile.account_status === "suspended") return "/account-suspended";
+  if (profile.account_status !== "active") return "/account-configuration-error";
+
+  const roleRoute = {
+    student: "/student/dashboard",
+    lecturer: "/lecturer/dashboard",
+    administrator: "/admin/dashboard",
+  };
+  return roleRoute[profile.role] ?? "/account-configuration-error";
+}
+
+function roleForPath(path) {
+  if (path.startsWith("/student/")) return "student";
+  if (path.startsWith("/lecturer/")) return "lecturer";
+  if (path.startsWith("/admin/")) return "administrator";
+  return null;
+}
+
+const pendingProfileReads = new Map();
+
+function readOwnProfile(userId) {
+  const pendingRead = pendingProfileReads.get(userId);
+  if (pendingRead) return pendingRead;
+
+  const query = supabase
+    .from("profiles")
+    .select("full_name, admission_number, role, account_status")
+    .eq("id", userId)
+    .maybeSingle();
+  const request = query.then((response) => response);
+  pendingProfileReads.set(userId, request);
+  const clearPendingRead = () => {
+    if (pendingProfileReads.get(userId) === request) {
+      pendingProfileReads.delete(userId);
+    }
+  };
+  request.then(clearPendingRead, clearPendingRead);
+
+  return request;
+}
+
 export default function App() {
-  const [role, setRole] = useState(null);
   const [path, setPath] = useState(getCurrentPage);
   const [authSession, setAuthSession] = useState(null);
-  const [authProfile, setAuthProfile] = useState(null);
+  const [authLoading, setAuthLoading] = useState(Boolean(supabase));
+  const [profileState, setProfileState] = useState({
+    userId: null,
+    profile: null,
+    loading: false,
+    error: null,
+  });
 
   // Restore the Supabase session and keep React in sync with auth changes.
   useEffect(() => {
-    if (!supabase) return undefined;
+    if (!supabase) {
+      setAuthLoading(false);
+      return undefined;
+    }
 
     let active = true;
     supabase.auth.getSession().then(({ data, error }) => {
-      if (active && !error) setAuthSession(data.session);
+      if (!active) return;
+      setAuthSession(error ? null : data.session);
+      setAuthLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      setAuthSession(null);
+      setAuthLoading(false);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       setAuthSession(session);
+      setAuthLoading(false);
       if (event === "PASSWORD_RECOVERY") {
         const recoveryUrl = new URL(window.location.href);
         recoveryUrl.searchParams.set("page", "password-reset");
@@ -578,21 +678,37 @@ export default function App() {
     };
   }, []);
 
-  // The database policy only returns the signed-in user's own profile.
+  // Load the caller's own profile; RLS prevents reading another user's row.
   useEffect(() => {
     if (!supabase || !authSession?.user?.id) {
-      setAuthProfile(null);
+      setProfileState({ userId: null, profile: null, loading: false, error: null });
       return undefined;
     }
 
     let active = true;
-    supabase
-      .from("profiles")
-      .select("full_name, role, account_status")
-      .eq("id", authSession.user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (active) setAuthProfile(data);
+    const userId = authSession.user.id;
+    setProfileState({ userId, profile: null, loading: true, error: null });
+    readOwnProfile(userId)
+      .then(({ data, error }) => {
+        if (!active) return;
+        setProfileState({
+          userId,
+          profile: data,
+          loading: false,
+          error: error
+            ? "We could not load your account profile. Please try again or contact your institution."
+            : null,
+        });
+      })
+      .catch(() => {
+        if (active) {
+          setProfileState({
+            userId,
+            profile: null,
+            loading: false,
+            error: "We could not load your account profile. Please try again or contact your institution.",
+          });
+        }
       });
 
     return () => {
@@ -603,7 +719,6 @@ export default function App() {
   // Keep the visible page in sync when browser back/forward navigation is used.
   useEffect(() => {
     const handlePopState = () => {
-      setRole(null);
       setPath(getCurrentPage());
     };
 
@@ -636,14 +751,44 @@ export default function App() {
       setPath(destination);
     }
 
-    setRole(null);
   };
 
   useEffect(() => {
-    if (authSession && (path === "/login" || path === "/register")) {
-      navigateTo("/");
+    if (authLoading) return;
+    if (!authSession) {
+      if (
+        roleForPath(path) ||
+        path === "/verification-pending" ||
+        path === "/account-suspended"
+      ) {
+        navigateTo("/login");
+      }
+      return;
     }
-  }, [authSession, path]);
+    if (path === "/password-reset") return;
+
+    if (profileState.userId !== authSession.user.id || profileState.loading) return;
+
+    const destination = profileState.error
+      ? "/account-configuration-error"
+      : routeForProfile(authSession, profileState.profile);
+    const currentRole = roleForPath(path);
+    const currentRoleRoot = currentRole === "administrator" ? "admin" : currentRole;
+    const destinationRoleRoot = destination.startsWith("/admin/")
+      ? "admin"
+      : destination.split("/")[1];
+    const isPublicAuthPage = ["/", "/login", "/register"].includes(path);
+    const isProtectedRolePage = Boolean(currentRole);
+
+    if (
+      isPublicAuthPage ||
+      (isProtectedRolePage && currentRoleRoot !== destinationRoleRoot) ||
+      (path.startsWith("/verification-") && destination !== path) ||
+      (path.startsWith("/account-") && destination !== path)
+    ) {
+      navigateTo(destination);
+    }
+  }, [authLoading, authSession, profileState, path]);
 
   const openLogin = () => navigateTo("/login");
   const openRegister = () => navigateTo("/register");
@@ -664,7 +809,8 @@ export default function App() {
       return error.message;
     }
 
-    navigateTo("/");
+    // The auth listener restores the session; the profile guard selects the
+    // role-specific route after the profile query finishes.
     return null;
   };
 
@@ -701,7 +847,7 @@ export default function App() {
     if (error) return { error: error.message };
 
     if (data.session) {
-      navigateTo("/");
+      // The session/profile routing effect will send this account to its status page.
       return {};
     }
 
@@ -732,22 +878,171 @@ export default function App() {
     const { error } = await supabase.auth.updateUser({ password });
     if (error) return error.message;
 
-    navigateTo("/");
+    navigateTo("/login");
     return null;
   };
 
   const signOut = async () => {
     if (!supabase) return;
-    await supabase.auth.signOut();
-    setAuthProfile(null);
-    navigateTo("/");
+    const { error } = await supabase.auth.signOut();
+    if (error) return;
+    setAuthSession(null);
+    setProfileState({ userId: null, profile: null, loading: false, error: null });
+    navigateTo("/login");
   };
 
-  if (role) return <RolePreview roleKey={role} onExit={() => setRole(null)} />;
+  const refreshProfile = async () => {
+    if (!supabase || !authSession?.user?.id) return;
+    const userId = authSession.user.id;
+    setProfileState((current) => ({ ...current, loading: true, error: null }));
+    try {
+      const { data, error } = await readOwnProfile(userId);
+      setProfileState({
+        userId,
+        profile: data,
+        loading: false,
+        error: error
+          ? "We could not refresh your account status. Please try again or contact your institution."
+          : null,
+      });
+    } catch {
+      setProfileState({
+        userId,
+        profile: null,
+        loading: false,
+        error: "We could not refresh your account status. Please try again or contact your institution.",
+      });
+    }
+  };
+
+  const routeRole = roleForPath(path);
+  const roleProfile = profileState.profile;
+  const WorkspaceLayout = routeRole
+    ? {
+        student: StudentDashboardLayout,
+        lecturer: LecturerDashboardLayout,
+        administrator: AdminDashboardLayout,
+      }[routeRole]
+    : null;
+  const dashboard = routeRole
+    ? {
+        student: <StudentDashboard profile={roleProfile} />,
+        lecturer: <LecturerDashboard profile={roleProfile} />,
+        administrator: (
+          <AdministratorDashboard
+            profile={roleProfile}
+            onNavigate={navigateTo}
+          />
+        ),
+      }[routeRole]
+    : null;
+
+  if (authLoading && (routeRole || path === "/login")) {
+    return (
+      <AuthStatusPage
+        title="Restoring your session"
+        message="Please wait while EduFlow checks your sign-in."
+      />
+    );
+  }
+
+  if (routeRole) {
+    if (!authSession) {
+      return (
+        <AuthStatusPage
+          title="Sign in required"
+          message="Sign in to access this protected workspace."
+          onLogin={openLogin}
+        />
+      );
+    }
+    if (profileState.loading || profileState.userId !== authSession.user.id) {
+      return (
+        <AuthStatusPage
+          title="Loading your workspace"
+          message="Checking your institution account and access."
+        />
+      );
+    }
+    if (profileState.error || !roleProfile) {
+      return (
+        <AuthStatusPage
+          title="Account profile unavailable"
+          message={
+            profileState.error ||
+            "We could not find a profile linked to this account. Contact your institution administrator."
+          }
+          onSignOut={signOut}
+        />
+      );
+    }
+    if (
+      routeForProfile(authSession, roleProfile) !==
+      `/${routeRole === "administrator" ? "admin" : routeRole}/dashboard`
+    ) {
+      return (
+        <AuthStatusPage
+          title="Checking your account access"
+          message="EduFlow is directing you to the workspace allowed for your account."
+        />
+      );
+    }
+    return (
+      <WorkspaceLayout
+        path={path}
+        profile={roleProfile}
+        onExit={signOut}
+        onNavigate={navigateTo}
+      >
+        {dashboard}
+      </WorkspaceLayout>
+    );
+  }
+
+  if (authSession && path === "/verification-pending") {
+    const emailConfirmed = Boolean(authSession.user.email_confirmed_at || authSession.user.confirmed_at);
+    const pendingMessage = !emailConfirmed
+      ? "Confirm your email using the link from Supabase. If the message is missing, check your spam folder or request a new confirmation email."
+      : roleProfile?.role === "lecturer_pending"
+        ? "Your email is confirmed. Lecturer access still needs approval from your institution before you can manage courses or students."
+        : "Your email is confirmed. Your institution must verify and activate your student account before protected learning services are available.";
+    return (
+      <AuthStatusPage
+        title={emailConfirmed ? "Institution approval pending" : "Confirm your email"}
+        message={pendingMessage}
+        onSignOut={signOut}
+        onRefresh={refreshProfile}
+        isRefreshing={profileState.loading}
+      />
+    );
+  }
+
+  if (authSession && path === "/account-suspended") {
+    return (
+      <AuthStatusPage
+        title="Account suspended"
+        message="This account is currently suspended. Contact your institution administrator for help."
+        onSignOut={signOut}
+      />
+    );
+  }
+
+  if (authSession && path === "/account-configuration-error") {
+    return (
+      <AuthStatusPage
+        title="Account configuration needs attention"
+        message={
+          profileState.error ||
+          "Your EduFlow profile is missing or has an unsupported role or status. Contact your institution administrator. No access role was assigned automatically."
+        }
+        onSignOut={signOut}
+      />
+    );
+  }
+
   if (path === "/login") {
     return (
       <LoginPage
-        onPreview={setRole}
         onRegister={openRegister}
         onSignIn={signIn}
         onResetPassword={resetPassword}
@@ -780,7 +1075,7 @@ export default function App() {
       onLogin={openLogin}
       onSignOut={signOut}
       user={authSession?.user ?? null}
-      profile={authProfile}
+      profile={roleProfile}
     />
   );
 }
@@ -788,27 +1083,34 @@ export default function App() {
 /** Use a query route so the login page also works on static GitHub Pages hosting. */
 function getCurrentPage() {
   const url = new URL(window.location.href);
+  const knownRoute = (candidate) => {
+    const publicRoutes = [
+      "/",
+      "/login",
+      "/register",
+      "/password-reset",
+      "/verification-pending",
+      "/account-suspended",
+      "/account-configuration-error",
+    ];
+    if (publicRoutes.includes(candidate)) return true;
 
-  if (
-    url.searchParams.get("page") === "login" ||
-    url.pathname.endsWith("/login")
-  ) {
-    return "/login";
+    const role = roleForPath(candidate);
+    return role && roleMeta[role].items.some(([, , destination]) => destination === candidate);
+  };
+  const queryRoute = url.searchParams.get("page");
+  if (queryRoute) {
+    const candidate = queryRoute === "home" ? "/" : `/${queryRoute.replace(/^\/+/, "")}`;
+    if (knownRoute(candidate)) return candidate;
   }
 
-  if (
-    url.searchParams.get("page") === "register" ||
-    url.pathname.endsWith("/register")
-  ) {
-    return "/register";
-  }
-
-  if (
-    url.searchParams.get("page") === "password-reset" ||
-    url.pathname.endsWith("/password-reset")
-  ) {
-    return "/password-reset";
-  }
-
-  return url.pathname;
+  const directPath = url.pathname.replace(/\/$/, "") || "/";
+  if (knownRoute(directPath)) return directPath;
+  if (directPath.endsWith("/index.html") || directPath === "/") return "/";
+  if (directPath.endsWith("/login")) return "/login";
+  if (directPath.endsWith("/register")) return "/register";
+  if (directPath.endsWith("/password-reset")) return "/password-reset";
+  const directRoleRoute = `/${directPath.split("/").slice(-2).join("/")}`;
+  if (knownRoute(directRoleRoute)) return directRoleRoute;
+  return "/";
 }
