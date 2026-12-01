@@ -23,7 +23,7 @@ import { roleMeta } from "./config/roles.js";
 import AdministratorDashboard from "./layouts/AdministratorDashboard.jsx";
 import LecturerDashboard from "./layouts/LecturerDashboard.jsx";
 import StudentDashboard from "./layouts/StudentDashboard.jsx";
-import { supabase } from "./lib/supabase.js";
+import { authConfigurationError, supabase } from "./lib/supabase.js";
 import CreateAccountPage from "./pages/CreateAccountPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
@@ -148,6 +148,12 @@ function LoginPage({ onPreview, onRegister, onSignIn, onResetPassword }) {
               <p>Sign in to your EduFlow account</p>
             </div>
           </div>
+
+          {authConfigurationError && (
+            <div className="form-notice auth-configuration-notice" role="status">
+              {authConfigurationError}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit}>
             <TextField
@@ -605,6 +611,12 @@ export default function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  // Each query-based page opens at its own top edge instead of keeping the
+  // previous page's scroll position when switching between home, login and registration.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [path]);
+
   const navigateTo = (destination) => {
     if (path !== destination) {
       const url = new URL(window.location.href);
@@ -758,6 +770,7 @@ export default function App() {
         onLogin={openLogin}
         onHome={() => navigateTo("/")}
         onRegister={register}
+        authConfigurationError={authConfigurationError}
       />
     );
   }

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
   Award,
   BookOpen,
+  Camera,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   Check,
@@ -15,6 +16,8 @@ import {
   Menu,
   MessageSquareText,
   MonitorCheck,
+  Mail,
+  Pause,
   Play,
   UsersRound,
   X,
@@ -64,10 +67,10 @@ const stats = [
 const steps = [
   [
     "01",
-    "Get Your Account",
-    "Receive your login credentials from your institution.",
+    "Create Your Account",
+    "Register with your institution email and student details. Your institution verifies your account.",
   ],
-  ["02", "Access Your Courses", "Log in and explore your enrolled courses."],
+  ["02", "Access Your Courses", "Sign in and explore courses made available through your institution."],
   [
     "03",
     "Learn and Grow",
@@ -212,87 +215,11 @@ function BrandMark({ light = false }) {
   );
 }
 
-// Inline SVG keeps the Kenyan-inspired background self-contained and reliable.
-function KenyaBackdrop() {
-  return (
-    <svg
-      className="kenya-backdrop"
-      viewBox="0 0 1440 650"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="campusGlow" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#dceaff" />
-          <stop offset="1" stopColor="#eff6ff" />
-        </linearGradient>
-      </defs>
-      <g className="map-drawing" transform="translate(1040 82)">
-        <path
-          className="kenya-map-shape"
-          d="M102 8 148 30 157 69 184 94 166 126 178 157 146 181 137 221 103 239 92 279 68 291 46 262 30 222 12 203 24 168 6 139 23 106 12 78 43 58 50 29 78 21Z"
-        />
-        <path
-          className="map-route"
-          d="M74 84 104 155 134 220M74 84 26 144M104 155 49 211"
-        />
-        <circle className="map-node node-nairobi" cx="104" cy="155" r="7" />
-        <circle className="map-node" cx="74" cy="84" r="5" />
-        <circle className="map-node" cx="134" cy="220" r="5" />
-        <circle className="map-node" cx="26" cy="144" r="4" />
-        <text x="116" y="151">
-          NAIROBI
-        </text>
-        <text x="-3" y="138">
-          KISUMU
-        </text>
-        <text x="139" y="239">
-          MOMBASA
-        </text>
-      </g>
-      <g className="kenya-landscape-art">
-        <path
-          className="mountain-back"
-          d="M320 510 494 300 566 385 642 258 804 510Z"
-        />
-        <path className="mountain-front" d="M510 510 641 258 772 510Z" />
-        <path
-          className="mountain-snow"
-          d="m610 318 31-60 37 72-31-17-14 17-13-18Z"
-        />
-        <path
-          className="nairobi-skyline"
-          d="M90 570v-52h24v52h9v-83h24v83h13v-35h22v35h12v-68h31v68h9v-99h29v99h13v-44h22v44h17v-74h28v74h18v-36h22v36h30v30H70v-30Z"
-        />
-        <g className="campus-building">
-          <path d="M780 438 900 374l128 64v116H780Z" />
-          <path className="campus-roof" d="m759 440 141-76 150 76Z" />
-          <path
-            className="campus-line"
-            d="M808 472h185M808 500h185M838 452v78m36-78v78m37-78v78m36-78v78"
-          />
-          <path className="campus-door" d="M885 508v-48h31v48" />
-          <path className="campus-ground" d="M748 555h330" />
-        </g>
-        <g className="acacia">
-          <path d="M1190 530q20-80 0-153m0 44-45-39m45 52 51-57m-51 23-6-44" />
-          <path d="M1088 379q40-35 78 1 27-37 71-7 43-19 68 14-15 25-53 18-40 23-77 1-46 20-87-3Z" />
-        </g>
-      </g>
-      <g className="beadwork-corner">
-        <path d="M0 0h190v15H15v175H0Z" />
-        <path d="M24 24h126v7H31v119h-7Z" />
-        <circle cx="42" cy="42" r="4" />
-        <circle cx="62" cy="42" r="4" />
-        <circle cx="82" cy="42" r="4" />
-        <circle cx="102" cy="42" r="4" />
-      </g>
-    </svg>
-  );
-}
-
 // Kenyan campus photography gives the landing page an authentic, local feel.
-function StudentShowcase() {
+function StudentShowcase({ prefersReducedMotion }) {
+  const [manualPause, setManualPause] = useState(null);
+  const isPaused = manualPause ?? prefersReducedMotion;
+
   const renderPhotoGroup = (isDuplicate = false) => (
     <div
       className="student-photo-group"
@@ -315,7 +242,7 @@ function StudentShowcase() {
   );
 
   return (
-    <div className="student-showcase">
+    <div className="student-showcase" data-carousel-motion={isPaused ? "paused" : "running"}>
       <div
         className="student-carousel-viewport"
         role="region"
@@ -326,27 +253,50 @@ function StudentShowcase() {
           {renderPhotoGroup(true)}
         </div>
       </div>
-      <details className="student-photo-credits">
-        <summary>Photo credits</summary>
-        <ul>
-          {studentPhotos.map((photo) => (
-            <li key={photo.title}>
-              <a href={photo.source} target="_blank" rel="noreferrer">
-                {photo.title}
-              </a>{" "}
-              by {photo.author} ·{" "}
-              <a href={photo.licenseUrl} target="_blank" rel="noreferrer">
-                {photo.license}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <button
+        className="carousel-motion-toggle"
+        type="button"
+        aria-pressed={isPaused}
+        aria-label={isPaused ? "Resume student photo carousel" : "Pause student photo carousel"}
+        onClick={() => setManualPause(!isPaused)}
+      >
+        {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} />}
+        <span>{isPaused ? "Resume photos" : "Pause photos"}</span>
+      </button>
     </div>
+  );
+}
+
+function PhotoCredits() {
+  return (
+    <section className="footer-photo-credits" aria-labelledby="photo-credits-title">
+      <h2 id="photo-credits-title">Student photo credits</h2>
+      <ul>
+        {studentPhotos.map((photo) => (
+          <li key={photo.title}>
+            <a href={photo.source} target="_blank" rel="noreferrer">{photo.title}</a>
+            {" by "}{photo.author}{" · "}
+            <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 export default function HomePage({ onLogin, onSignOut, user, profile }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotionPreference = (event) => setPrefersReducedMotion(event.matches);
+    motionPreference.addEventListener("change", updateMotionPreference);
+    return () => motionPreference.removeEventListener("change", updateMotionPreference);
+  }, []);
+
+  const carouselPaused = prefersReducedMotion;
   const close = () => setMenuOpen(false);
   const login = () => {
     close();
@@ -448,7 +398,6 @@ export default function HomePage({ onLogin, onSignOut, user, profile }) {
       <main>
         <section className="home-hero" id="home">
           <div className="hero-inner">
-            <StudentShowcase />
             <div className="hero-copy">
               <span className="hero-badge">
                 <span>
@@ -493,7 +442,7 @@ export default function HomePage({ onLogin, onSignOut, user, profile }) {
                 <span className="trust-line" />
               </div>
             </div>
-            <StudentShowcase />
+            <StudentShowcase prefersReducedMotion={prefersReducedMotion} />
           </div>
           <a className="scroll-cue" href="#about">
             <span>SCROLL TO EXPLORE</span>
@@ -807,15 +756,9 @@ export default function HomePage({ onLogin, onSignOut, user, profile }) {
               institutions across Kenya.
             </p>
             <div className="social-links">
-              <a href="mailto:info@eduflow.example" aria-label="Email EduFlow">
-                @
-              </a>
-              <a href="#contact" aria-label="LinkedIn">
-                in
-              </a>
-              <a href="#contact" aria-label="Instagram">
-                ◎
-              </a>
+              <span role="img" aria-label="Email contact details coming soon"><Mail size={15} /></span>
+              <span role="img" aria-label="Professional social links coming soon"><UsersRound size={15} /></span>
+              <span role="img" aria-label="Instagram profile coming soon"><Camera size={15} /></span>
             </div>
           </div>
           <div className="footer-links">
@@ -835,10 +778,11 @@ export default function HomePage({ onLogin, onSignOut, user, profile }) {
           <div className="footer-links footer-contact">
             <h3>Get in touch</h3>
             <span>Made for learning in Kenya</span>
-            <a href="mailto:info@eduflow.example">info@eduflow.example</a>
+            <span>Contact details coming soon.</span>
             <span>Nairobi, Kenya</span>
           </div>
         </div>
+        <PhotoCredits />
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} EduFlow LMS. All rights reserved.

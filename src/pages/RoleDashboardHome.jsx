@@ -130,8 +130,9 @@ export default function RoleDashboardHome({ roleKey }) {
       <div className="foundation-note">
         <ShieldCheck size={16} />
         <span>
-          <b>No authentication connected.</b> The sign-in screen is an interface
-          only. No credentials are submitted or stored.
+          <b>Sample interface only.</b> This preview contains no student or
+          institutional records. Live courses, assessments and results are not
+          connected yet.
         </span>
       </div>
     </>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="72" y1="50" x2="1110" y2="610" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#062B65"/>
+      <stop offset="1" stop-color="#0757C8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(470 320 -310 455 1080 95)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9D1FF" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#A9D1FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1200v630H0z"/>
+  <path fill="url(#glow)" d="M0 0h1200v630H0z"/>
+  <circle cx="86" cy="95" r="31" fill="#fff" fill-opacity=".14"/>
+  <path d="m64 92 22-11 22 11-22 11-22-11Z" fill="#fff"/>
+  <path d="M72 97v13c8 6 19 6 27 0V97l-14 7-13-7Z" fill="#EAF4FF"/>
+  <path d="M108 93v13" stroke="#D62828" stroke-width="3" stroke-linecap="round"/>
+  <text x="136" y="107" fill="#fff" font-family="Arial,sans-serif" font-size="30" font-weight="700">EduFlow LMS</text>
+  <text x="84" y="286" fill="#A9D1FF" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="4">DIGITAL CAMPUS KENYA</text>
+  <text x="80" y="374" fill="#fff" font-family="Arial,sans-serif" font-size="66" font-weight="700">Learn in Kenya,</text>
+  <text x="80" y="454" fill="#fff" font-family="Arial,sans-serif" font-size="66" font-weight="700">grow for the world.</text>
+  <text x="84" y="520" fill="#EAF4FF" font-family="Arial,sans-serif" font-size="24">A connected learning platform for colleges and TVET institutions.</text>
+  <path d="M1020 470c52-94 101-106 147-35 13 21 18 53 17 102H976c5-23 19-46 44-67Z" fill="#fff" fill-opacity=".14"/>
+  <path d="M1012 519v-88l78-39 82 39v88" stroke="#fff" stroke-opacity=".8" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M1042 465h99M1042 489h99M1063 443v76m27-76v76m27-76v76" stroke="#fff" stroke-opacity=".8" stroke-width="5"/>
+</svg>

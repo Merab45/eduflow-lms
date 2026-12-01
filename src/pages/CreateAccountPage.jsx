@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpenCheck,
-  Check,
   Eye,
   EyeOff,
   GraduationCap,
@@ -26,7 +25,6 @@ const initialValues = {
   identity: "",
   email: "",
   phone: "",
-  invitationCode: "",
   password: "",
   confirmPassword: "",
   termsAccepted: false,
@@ -57,10 +55,6 @@ function validateRegistration(values) {
     errors.phone = "Enter your phone number.";
   } else if (!/^(?:\+?254|0)?[17]\d{8}$/.test(normalizedPhone)) {
     errors.phone = "Enter a valid Kenyan mobile number.";
-  }
-
-  if (values.accountType === "lecturer" && !values.invitationCode.trim()) {
-    errors.invitationCode = "Lecturer registration needs an invitation code.";
   }
 
   if (!values.password) {
@@ -180,7 +174,7 @@ function RegistrationArtwork() {
   );
 }
 
-export default function CreateAccountPage({ onLogin, onHome, onRegister }) {
+export default function CreateAccountPage({ onLogin, onHome, onRegister, authConfigurationError }) {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -270,6 +264,13 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister }) {
             </p>
           </div>
 
+          {authConfigurationError && (
+            <div className="register-notice" role="status">
+              <ShieldCheck size={18} />
+              <p>{authConfigurationError}</p>
+            </div>
+          )}
+
           <form className="register-form" onSubmit={handleSubmit} noValidate>
             <div className="register-field register-role-field">
               <label htmlFor="accountType">I am joining as</label>
@@ -342,24 +343,11 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister }) {
                 <div className="register-role-note">
                   <ShieldCheck size={16} />
                   <span>
-                    Lecturer access requires an invitation code and institution
-                    approval. Administrator accounts cannot be created here.
+                    Lecturer self-registration is not available yet. Request
+                    an approved account from your institution. Administrator
+                    accounts cannot be created here.
                   </span>
                 </div>
-              )}
-              {values.accountType === "lecturer" && (
-                <RegistrationField
-                  id="invitationCode"
-                  name="invitationCode"
-                  label="Institution invitation code"
-                  icon={ShieldCheck}
-                  required
-                  value={values.invitationCode}
-                  onChange={updateField}
-                  error={errors.invitationCode}
-                  placeholder="Enter your invitation code"
-                  autoComplete="off"
-                />
               )}
               <RegistrationField
                 id="password"
