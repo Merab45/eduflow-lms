@@ -1,0 +1,10 @@
+# Installed dependencies and generated build output.
+node_modules/
+dist/
+
+# Local environment variables and operating system files.
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
