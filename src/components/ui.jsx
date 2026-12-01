@@ -1,11 +1,12 @@
 import { GraduationCap } from "lucide-react";
 
 /** EduFlow wordmark shared by the public and workspace interfaces. */
-export function Brand({ inverse = false }) {
+export function Brand({ inverse = false, onClick }) {
   return (
     <a
       className={`brand ${inverse ? "brand-inverse" : ""}`}
       href="#home"
+      onClick={onClick}
       aria-label="EduFlow LMS"
     >
       <span className="brand-icon">

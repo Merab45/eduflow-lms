@@ -1,6 +1,6 @@
 ﻿# EduFlow LMS
 
-EduFlow LMS is a React + Vite application foundation for a college or TVET learning platform. It currently contains a public sign-in interface and clearly labeled, non-authenticated interface previews for student, lecturer and administrator workspaces.
+EduFlow LMS is a React + Vite foundation for a college or TVET learning platform. It includes a public landing page, Supabase email authentication, a protected student profile table and clearly labeled interface previews for student, lecturer and administrator workspaces.
 
 ## Run locally
 
@@ -32,7 +32,8 @@ Create a production build with `npm run build`; preview that build with `npm run
 - Role navigation and labels in `src/config/roles.js`.
 - Initial role workspace content in `src/pages/RoleDashboardHome.jsx`.
 - Feature folders reserved for courses, assignments, exams, results and attendance.
-- Login form does not authenticate, transmit or store credentials. Dashboard previews do not load live data.
+- Supabase Auth handles student signup, sign-in and password reset. Profile rows are protected by Row Level Security and begin with pending institution verification.
+- Lecturer and administrator access are not granted by public registration. Dashboard previews still do not load live college data.
 
 ## Project structure
 
@@ -48,4 +49,4 @@ src/
   styles.css        Responsive design system and layout styles
 ```
 
-Authentication, persistence, API services and real institutional data are intentionally outside this foundation phase.
+Course workflows, institutional admission verification and live academic data remain future work. See [`supabase/SETUP.md`](supabase/SETUP.md) for the required Supabase dashboard and database setup.

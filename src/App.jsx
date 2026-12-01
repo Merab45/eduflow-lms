@@ -7,6 +7,7 @@ import {
   Construction,
   Eye,
   LockKeyhole,
+  LoaderCircle,
   LogOut,
   Mail,
   Menu,
@@ -22,24 +23,57 @@ import { roleMeta } from "./config/roles.js";
 import AdministratorDashboard from "./layouts/AdministratorDashboard.jsx";
 import LecturerDashboard from "./layouts/LecturerDashboard.jsx";
 import StudentDashboard from "./layouts/StudentDashboard.jsx";
+import { supabase } from "./lib/supabase.js";
+import CreateAccountPage from "./pages/CreateAccountPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
-/** Public sign-in interface. Authentication is intentionally not connected yet. */
-function LoginPage({ onPreview }) {
+/** Public sign-in interface connected to Supabase Auth. */
+function LoginPage({ onPreview, onRegister, onSignIn, onResetPassword }) {
   const [notice, setNotice] = useState("");
+  const [email, setEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setNotice(
-      "Sign-in is not connected yet. Authentication will be added in a later phase.",
-    );
+    setIsSubmitting(true);
+    setNotice("");
+
+    try {
+      const formData = new FormData(event.currentTarget);
+      const error = await onSignIn({
+        email: email.trim(),
+        password: formData.get("password"),
+      });
+
+      if (error) setNotice(error);
+    } catch {
+      setNotice("We could not reach the authentication service. Try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const showRecoveryNotice = (event) => {
+  const showRecoveryNotice = async (event) => {
     event.preventDefault();
-    setNotice(
-      "Password recovery will be available when authentication is connected.",
-    );
+
+    if (!email.trim()) {
+      setNotice("Enter your email address first to request a password reset.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setNotice("");
+
+    try {
+      const error = await onResetPassword(email.trim());
+      setNotice(
+        error || "If that address has an EduFlow account, password reset instructions are on the way.",
+      );
+    } catch {
+      setNotice("We could not reach the authentication service. Try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -122,6 +156,9 @@ function LoginPage({ onPreview }) {
               type="email"
               placeholder="you@college.ac.ke"
               autoComplete="email"
+              name="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               required
             />
             <TextField
@@ -130,6 +167,7 @@ function LoginPage({ onPreview }) {
               type="password"
               placeholder="Enter your password"
               autoComplete="current-password"
+              name="password"
               required
             />
             <div className="form-options">
@@ -140,8 +178,10 @@ function LoginPage({ onPreview }) {
                 Forgot password?
               </a>
             </div>
-            <Button type="submit" className="sign-in-button">
-              Sign in <ArrowRight size={16} />
+            <Button type="submit" className="sign-in-button" disabled={isSubmitting}>
+              {isSubmitting ? <LoaderCircle className="auth-spinner" size={16} /> : <>
+                Sign in <ArrowRight size={16} />
+              </>}
             </Button>
             {notice && (
               <div className="form-notice" role="status">
@@ -149,6 +189,13 @@ function LoginPage({ onPreview }) {
               </div>
             )}
           </form>
+
+          <p className="auth-switch-link">
+            Don&apos;t have an account?{" "}
+            <button type="button" onClick={onRegister}>
+              Create one
+            </button>
+          </p>
 
           <div className="login-divider">
             <span />
@@ -188,6 +235,88 @@ function LoginPage({ onPreview }) {
           <div className="login-footer">
             © 2025 EduFlow LMS <span>·</span> Made for learning in Kenya
           </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/** Lets a user choose a new password after following a recovery email. */
+function PasswordResetPage({ onUpdatePassword, onBackToLogin }) {
+  const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password") ?? "");
+    const confirmation = String(form.get("confirmPassword") ?? "");
+
+    if (
+      password.length < 8 ||
+      !/[a-z]/.test(password) ||
+      !/[A-Z]/.test(password) ||
+      !/\d/.test(password)
+    ) {
+      setNotice("Use at least 8 characters with uppercase, lowercase and a number.");
+      return;
+    }
+
+    if (password !== confirmation) {
+      setNotice("The passwords do not match.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setNotice("");
+
+    try {
+      const error = await onUpdatePassword(password);
+      if (error) setNotice(error);
+    } catch {
+      setNotice("We could not update your password. Request a new reset link and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <main className="login-page login-page-kenya">
+      <section className="login-panel">
+        <div className="login-box password-reset-box">
+          <div className="mobile-brand"><Brand /></div>
+          <div className="login-heading">
+            <span className="login-icon"><LockKeyhole size={18} /></span>
+            <div>
+              <h2>Choose a new password</h2>
+              <p>Use a strong password for your EduFlow account.</p>
+            </div>
+          </div>
+          <form onSubmit={handleSubmit}>
+            <TextField
+              label="New password"
+              icon={LockKeyhole}
+              type="password"
+              name="password"
+              autoComplete="new-password"
+              required
+            />
+            <TextField
+              label="Confirm new password"
+              icon={LockKeyhole}
+              type="password"
+              name="confirmPassword"
+              autoComplete="new-password"
+              required
+            />
+            <Button type="submit" className="sign-in-button" disabled={isSubmitting}>
+              {isSubmitting ? <LoaderCircle className="auth-spinner" size={16} /> : "Update password"}
+            </Button>
+            {notice && <div className="form-notice" role="alert">{notice}</div>}
+          </form>
+          <p className="auth-switch-link">
+            <button type="button" onClick={onBackToLogin}>Back to sign in</button>
+          </p>
         </div>
       </section>
     </main>
@@ -409,6 +538,61 @@ function RolePreview({ roleKey, onExit }) {
 export default function App() {
   const [role, setRole] = useState(null);
   const [path, setPath] = useState(getCurrentPage);
+  const [authSession, setAuthSession] = useState(null);
+  const [authProfile, setAuthProfile] = useState(null);
+
+  // Restore the Supabase session and keep React in sync with auth changes.
+  useEffect(() => {
+    if (!supabase) return undefined;
+
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error) setAuthSession(data.session);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setAuthSession(session);
+      if (event === "PASSWORD_RECOVERY") {
+        const recoveryUrl = new URL(window.location.href);
+        recoveryUrl.searchParams.set("page", "password-reset");
+        window.history.replaceState(
+          {},
+          "",
+          `${recoveryUrl.pathname}${recoveryUrl.search}`,
+        );
+        setPath("/password-reset");
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // The database policy only returns the signed-in user's own profile.
+  useEffect(() => {
+    if (!supabase || !authSession?.user?.id) {
+      setAuthProfile(null);
+      return undefined;
+    }
+
+    let active = true;
+    supabase
+      .from("profiles")
+      .select("full_name, role, account_status")
+      .eq("id", authSession.user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setAuthProfile(data);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authSession?.user?.id]);
 
   // Keep the visible page in sync when browser back/forward navigation is used.
   useEffect(() => {
@@ -421,25 +605,170 @@ export default function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const openLogin = () => {
-    if (path !== "/login") {
+  const navigateTo = (destination) => {
+    if (path !== destination) {
       const url = new URL(window.location.href);
-      url.searchParams.set("page", "login");
+
+      if (destination === "/") {
+        url.searchParams.delete("page");
+      } else {
+        url.searchParams.set("page", destination.slice(1));
+      }
+      url.hash = "";
+
       window.history.pushState(
         {},
         "",
         `${url.pathname}${url.search}${url.hash}`,
       );
-      setPath("/login");
+      setPath(destination);
     }
+
     setRole(null);
   };
 
+  useEffect(() => {
+    if (authSession && (path === "/login" || path === "/register")) {
+      navigateTo("/");
+    }
+  }, [authSession, path]);
+
+  const openLogin = () => navigateTo("/login");
+  const openRegister = () => navigateTo("/register");
+
+  const signIn = async ({ email, password }) => {
+    if (!supabase) {
+      return "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.";
+    }
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      if (error.message.toLowerCase().includes("email not confirmed")) {
+        return "Confirm your email address using the link Supabase sent before signing in.";
+      }
+      if (error.message.toLowerCase().includes("invalid login credentials")) {
+        return "Email or password is incorrect, or the email address still needs confirmation.";
+      }
+      return error.message;
+    }
+
+    navigateTo("/");
+    return null;
+  };
+
+  const register = async (values) => {
+    if (!supabase) {
+      return {
+        error: "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.",
+      };
+    }
+
+    if (values.accountType !== "student") {
+      return {
+        error: "Lecturer account creation requires a verified institution invitation and approval workflow. Please contact your institution administrator.",
+      };
+    }
+
+    const redirectUrl = new URL(window.location.href);
+    redirectUrl.searchParams.set("page", "login");
+    redirectUrl.hash = "";
+
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email.trim().toLowerCase(),
+      password: values.password,
+      options: {
+        emailRedirectTo: redirectUrl.toString(),
+        data: {
+          full_name: values.fullName.trim(),
+          admission_number: values.identity.trim(),
+          phone: values.phone.trim(),
+        },
+      },
+    });
+
+    if (error) return { error: error.message };
+
+    if (data.session) {
+      navigateTo("/");
+      return {};
+    }
+
+    return { needsEmailConfirmation: true };
+  };
+
+  const resetPassword = async (email) => {
+    if (!supabase) {
+      return "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.";
+    }
+
+    const redirectUrl = new URL(window.location.href);
+    redirectUrl.searchParams.set("page", "login");
+    redirectUrl.hash = "";
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: redirectUrl.toString(),
+    });
+
+    return error?.message ?? null;
+  };
+
+  const updatePassword = async (password) => {
+    if (!supabase) {
+      return "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.";
+    }
+
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return error.message;
+
+    navigateTo("/");
+    return null;
+  };
+
+  const signOut = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setAuthProfile(null);
+    navigateTo("/");
+  };
+
   if (role) return <RolePreview roleKey={role} onExit={() => setRole(null)} />;
-  return path === "/login" ? (
-    <LoginPage onPreview={setRole} />
-  ) : (
-    <HomePage onLogin={openLogin} />
+  if (path === "/login") {
+    return (
+      <LoginPage
+        onPreview={setRole}
+        onRegister={openRegister}
+        onSignIn={signIn}
+        onResetPassword={resetPassword}
+      />
+    );
+  }
+
+  if (path === "/password-reset") {
+    return (
+      <PasswordResetPage
+        onUpdatePassword={updatePassword}
+        onBackToLogin={openLogin}
+      />
+    );
+  }
+
+  if (path === "/register") {
+    return (
+      <CreateAccountPage
+        onLogin={openLogin}
+        onHome={() => navigateTo("/")}
+        onRegister={register}
+      />
+    );
+  }
+
+  return (
+    <HomePage
+      onLogin={openLogin}
+      onSignOut={signOut}
+      user={authSession?.user ?? null}
+      profile={authProfile}
+    />
   );
 }
 
@@ -452,6 +781,20 @@ function getCurrentPage() {
     url.pathname.endsWith("/login")
   ) {
     return "/login";
+  }
+
+  if (
+    url.searchParams.get("page") === "register" ||
+    url.pathname.endsWith("/register")
+  ) {
+    return "/register";
+  }
+
+  if (
+    url.searchParams.get("page") === "password-reset" ||
+    url.pathname.endsWith("/password-reset")
+  ) {
+    return "/password-reset";
   }
 
   return url.pathname;

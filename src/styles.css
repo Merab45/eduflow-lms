@@ -331,6 +331,14 @@ td {
   height: 44px;
   font-size: 12px;
 }
+.auth-spinner {
+  animation: auth-spinner-rotate 0.8s linear infinite;
+}
+@keyframes auth-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .form-notice {
   padding: 10px 12px;
   margin-top: 12px;

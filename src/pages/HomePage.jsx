@@ -4,12 +4,16 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  CalendarDays,
   ChartNoAxesColumnIncreasing,
   Check,
   CheckCircle2,
   ClipboardCheck,
+  FileCheck2,
   GraduationCap,
+  LayoutDashboard,
   Menu,
+  MessageSquareText,
   MonitorCheck,
   Play,
   UsersRound,
@@ -341,7 +345,7 @@ function StudentShowcase() {
     </div>
   );
 }
-export default function HomePage({ onLogin }) {
+export default function HomePage({ onLogin, onSignOut, user, profile }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const close = () => setMenuOpen(false);
   const login = () => {
@@ -352,6 +356,7 @@ export default function HomePage({ onLogin }) {
     ["About", "#about"],
     ["Courses", "#courses"],
     ["Features", "#features"],
+    ["Portal preview", "#portal"],
     ["Contact", "#contact"],
   ];
   return (
@@ -382,24 +387,60 @@ export default function HomePage({ onLogin }) {
               </a>
             ))}
             <div className="mobile-nav-actions">
-              <button className="home-login" onClick={login}>
-                Login
-              </button>
-              <button
-                className="home-button home-button-primary"
-                onClick={login}
-              >
-                Get Started <ArrowRight size={16} />
-              </button>
+              {user ? (
+                <>
+                  <span className="home-auth-email">
+                    {profile?.full_name || user.email}
+                    {profile?.role === "lecturer_pending"
+                      ? " · Pending lecturer approval"
+                      : profile?.account_status === "pending"
+                        ? " · Pending institution verification"
+                        : ""}
+                  </span>
+                  <button className="home-login" onClick={onSignOut}>
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button className="home-login" onClick={login}>
+                    Login
+                  </button>
+                  <button
+                    className="home-button home-button-primary"
+                    onClick={login}
+                  >
+                    Get Started <ArrowRight size={16} />
+                  </button>
+                </>
+              )}
             </div>
           </nav>
           <div className="desktop-nav-actions">
-            <button className="home-login" onClick={login}>
-              Login
-            </button>
-            <button className="home-button home-button-primary" onClick={login}>
-              Get Started <ArrowRight size={16} />
-            </button>
+            {user ? (
+              <>
+                <span className="home-auth-email">
+                  {profile?.full_name || user.email}
+                  {profile?.role === "lecturer_pending"
+                    ? " · Pending lecturer approval"
+                    : profile?.account_status === "pending"
+                      ? " · Pending institution verification"
+                      : ""}
+                </span>
+                <button className="home-login" onClick={onSignOut}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="home-login" onClick={login}>
+                  Login
+                </button>
+                <button className="home-button home-button-primary" onClick={login}>
+                  Get Started <ArrowRight size={16} />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -475,7 +516,7 @@ export default function HomePage({ onLogin }) {
             ))}
           </div>
           <p className="stats-caption">
-            A growing digital campus, built for opportunity.
+            Demonstration figures for the design · replace with institutional data
           </p>
         </section>
 
@@ -506,6 +547,141 @@ export default function HomePage({ onLogin }) {
                 </span>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className="portal-preview-section section-pad" id="portal">
+          <div className="portal-preview-copy">
+            <span className="section-kicker">A CLEAR VIEW OF WHAT’S NEXT</span>
+            <h2>
+              One student portal.
+              <br />
+              <span>Your learning, in focus.</span>
+            </h2>
+            <p>
+              Bring courses, assignments and academic progress together in a
+              single, easy-to-follow learning space.
+            </p>
+            <ul className="portal-benefits">
+              <li>
+                <CheckCircle2 size={17} /> See course progress at a glance
+              </li>
+              <li>
+                <CheckCircle2 size={17} /> Keep track of upcoming coursework
+              </li>
+              <li>
+                <CheckCircle2 size={17} /> Find results and learning resources
+              </li>
+            </ul>
+            <button className="courses-link" onClick={login}>
+              Student login <ArrowRight size={16} />
+            </button>
+          </div>
+
+          <div
+            className="portal-preview-card"
+            role="region"
+            aria-label="Sample student portal interface preview"
+          >
+            <div className="portal-preview-topbar">
+              <span className="portal-preview-brand">
+                <span>
+                  <GraduationCap size={16} />
+                </span>
+                EduFlow
+              </span>
+              <span className="portal-preview-label">SAMPLE PREVIEW</span>
+              <span className="portal-preview-avatar">S</span>
+            </div>
+            <div className="portal-preview-body">
+              <aside className="portal-preview-sidebar" aria-hidden="true">
+                <span className="is-active">
+                  <LayoutDashboard size={15} />
+                </span>
+                <span>
+                  <BookOpen size={15} />
+                </span>
+                <span>
+                  <FileCheck2 size={15} />
+                </span>
+                <span>
+                  <ChartNoAxesColumnIncreasing size={15} />
+                </span>
+              </aside>
+              <div className="portal-preview-main">
+                <div className="portal-preview-heading">
+                  <div>
+                    <small>STUDENT WORKSPACE</small>
+                    <h3>Good morning, learner</h3>
+                  </div>
+                  <span>
+                    <CalendarDays size={15} /> This week
+                  </span>
+                </div>
+                <div className="portal-preview-metrics">
+                  <div>
+                    <small>MY COURSES</small>
+                    <b>04</b>
+                    <span>Enrolled units</span>
+                  </div>
+                  <div>
+                    <small>PROGRESS</small>
+                    <b>68%</b>
+                    <span>Across courses</span>
+                  </div>
+                  <div>
+                    <small>TO DO</small>
+                    <b>03</b>
+                    <span>Upcoming tasks</span>
+                  </div>
+                </div>
+                <div className="portal-preview-lower">
+                  <div className="portal-course-progress">
+                    <div className="portal-panel-title">
+                      <b>Course progress</b>
+                      <span>View all</span>
+                    </div>
+                    <div className="portal-course-row">
+                      <span className="portal-course-symbol">IT</span>
+                      <div>
+                        <b>Information Technology</b>
+                        <small>Module 4 of 6</small>
+                        <i>
+                          <em style={{ width: "72%" }} />
+                        </i>
+                      </div>
+                      <strong>72%</strong>
+                    </div>
+                    <div className="portal-course-row">
+                      <span className="portal-course-symbol portal-course-symbol-green">
+                        BM
+                      </span>
+                      <div>
+                        <b>Business Management</b>
+                        <small>Module 2 of 5</small>
+                        <i>
+                          <em style={{ width: "46%" }} />
+                        </i>
+                      </div>
+                      <strong>46%</strong>
+                    </div>
+                  </div>
+                  <div className="portal-next-task">
+                    <div className="portal-panel-title">
+                      <b>Coming up</b>
+                      <MessageSquareText size={14} />
+                    </div>
+                    <span className="portal-task-date">FRI · 10:00 AM</span>
+                    <b>Submit practical report</b>
+                    <small>Electrical Engineering</small>
+                    <span className="portal-task-status">Assignment</span>
+                  </div>
+                </div>
+                <p className="portal-preview-note">
+                  Illustrative interface · sample information only
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
