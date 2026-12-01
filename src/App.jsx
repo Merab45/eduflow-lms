@@ -408,13 +408,13 @@ function RolePreview({ roleKey, onExit }) {
 
 export default function App() {
   const [role, setRole] = useState(null);
-  const [path, setPath] = useState(window.location.pathname);
+  const [path, setPath] = useState(getCurrentPage);
 
   // Keep the visible page in sync when browser back/forward navigation is used.
   useEffect(() => {
     const handlePopState = () => {
       setRole(null);
-      setPath(window.location.pathname);
+      setPath(getCurrentPage());
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -423,7 +423,13 @@ export default function App() {
 
   const openLogin = () => {
     if (path !== "/login") {
-      window.history.pushState({}, "", "/login");
+      const url = new URL(window.location.href);
+      url.searchParams.set("page", "login");
+      window.history.pushState(
+        {},
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
       setPath("/login");
     }
     setRole(null);
@@ -435,4 +441,18 @@ export default function App() {
   ) : (
     <HomePage onLogin={openLogin} />
   );
+}
+
+/** Use a query route so the login page also works on static GitHub Pages hosting. */
+function getCurrentPage() {
+  const url = new URL(window.location.href);
+
+  if (
+    url.searchParams.get("page") === "login" ||
+    url.pathname.endsWith("/login")
+  ) {
+    return "/login";
+  }
+
+  return url.pathname;
 }
