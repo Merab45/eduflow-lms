@@ -68,6 +68,19 @@
 .home-nav > a.nav-home {
   color: #224cae;
 }
+.home-admin-login-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #687791;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+.home-admin-login-link:hover {
+  color: #224cae;
+}
 .desktop-nav-actions {
   display: flex;
   align-items: center;
@@ -941,6 +954,12 @@
   .home-nav > a {
     padding: 12px 5px;
     border-bottom: 1px solid #f0f3f8;
+  }
+  .home-admin-login-link {
+    width: 100%;
+    padding: 12px 5px;
+    border-bottom: 1px solid #f0f3f8;
+    text-align: left;
   }
   .mobile-nav-actions {
     display: flex;
@@ -1944,6 +1963,14 @@
 
 .home-header .home-nav > a:hover,
 .home-header .home-nav > a.nav-home {
+  color: #fff;
+}
+
+.home-header .home-admin-login-link {
+  color: #f2f7ff;
+}
+
+.home-header .home-admin-login-link:hover {
   color: #fff;
 }
 

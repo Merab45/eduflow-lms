@@ -29,7 +29,14 @@ import AdminApprovalsPage from "./pages/AdminApprovalsPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
 /** Public sign-in interface connected to Supabase Auth. */
-function LoginPage({ onRegister, onSignIn, onResetPassword }) {
+function LoginPage({
+  onRegister,
+  onSignIn,
+  onResetPassword,
+  onAdminLogin,
+  onStandardLogin,
+  isAdministratorLogin = false,
+}) {
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -44,6 +51,7 @@ function LoginPage({ onRegister, onSignIn, onResetPassword }) {
       const error = await onSignIn({
         email: email.trim(),
         password: formData.get("password"),
+        expectedRole: isAdministratorLogin ? "administrator" : null,
       });
 
       if (error) setNotice(error);
@@ -145,8 +153,12 @@ function LoginPage({ onRegister, onSignIn, onResetPassword }) {
               <LockKeyhole size={18} />
             </span>
             <div>
-              <h2>Welcome back</h2>
-              <p>Sign in to your EduFlow account</p>
+              <h2>{isAdministratorLogin ? "Administrator sign in" : "Welcome back"}</h2>
+              <p>
+                {isAdministratorLogin
+                  ? "Use your authorized institution administrator account."
+                  : "Sign in to your EduFlow account"}
+              </p>
             </div>
           </div>
 
@@ -197,12 +209,29 @@ function LoginPage({ onRegister, onSignIn, onResetPassword }) {
             )}
           </form>
 
-          <p className="auth-switch-link">
-            Don&apos;t have an account?{" "}
-            <button type="button" onClick={onRegister}>
-              Create one
-            </button>
-          </p>
+          {isAdministratorLogin ? (
+            <p className="auth-switch-link">
+              Not an administrator?{" "}
+              <button type="button" onClick={onStandardLogin}>
+                Student or lecturer sign in
+              </button>
+            </p>
+          ) : (
+            <>
+              <p className="auth-switch-link">
+                Don&apos;t have an account?{" "}
+                <button type="button" onClick={onRegister}>
+                  Create one
+                </button>
+              </p>
+              <p className="auth-switch-link auth-admin-switch">
+                Institution administrator?{" "}
+                <button type="button" onClick={onAdminLogin}>
+                  Sign in separately
+                </button>
+              </p>
+            </>
+          )}
 
           <div className="login-divider">
             <span />
@@ -777,11 +806,12 @@ export default function App() {
     const destinationRoleRoot = destination.startsWith("/admin/")
       ? "admin"
       : destination.split("/")[1];
-    const isPublicAuthPage = ["/", "/login", "/register"].includes(path);
+    const isAdministratorLoginPage = path === "/admin-login";
+    const isPublicAuthPage = ["/", "/login", "/admin-login", "/register"].includes(path);
     const isProtectedRolePage = Boolean(currentRole);
 
     if (
-      isPublicAuthPage ||
+      (isPublicAuthPage && (!isAdministratorLoginPage || destination === "/admin/dashboard")) ||
       (isProtectedRolePage && currentRoleRoot !== destinationRoleRoot) ||
       (path.startsWith("/verification-") && destination !== path) ||
       (path.startsWith("/account-") && destination !== path)
@@ -791,14 +821,15 @@ export default function App() {
   }, [authLoading, authSession, profileState, path]);
 
   const openLogin = () => navigateTo("/login");
+  const openAdminLogin = () => navigateTo("/admin-login");
   const openRegister = () => navigateTo("/register");
 
-  const signIn = async ({ email, password }) => {
+  const signIn = async ({ email, password, expectedRole = null }) => {
     if (!supabase) {
       return "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.";
     }
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       if (error.message.toLowerCase().includes("email not confirmed")) {
         return "Confirm your email address using the link Supabase sent before signing in.";
@@ -807,6 +838,18 @@ export default function App() {
         return "Email or password is incorrect, or the email address still needs confirmation.";
       }
       return error.message;
+    }
+
+    if (expectedRole === "administrator") {
+      const { data: profile, error: profileError } = await readOwnProfile(data.user.id);
+      const destination = profileError
+        ? null
+        : routeForProfile({ user: data.user }, profile);
+
+      if (destination !== "/admin/dashboard") {
+        await supabase.auth.signOut();
+        return "This account does not have active administrator access. Use the regular sign-in option or contact your institution administrator.";
+      }
     }
 
     // The auth listener restores the session; the profile guard selects the
@@ -937,7 +980,7 @@ export default function App() {
       }[routeRole]
     : null;
 
-  if (authLoading && (routeRole || path === "/login")) {
+  if (authLoading && (routeRole || path === "/login" || path === "/admin-login")) {
     return (
       <AuthStatusPage
         title="Restoring your session"
@@ -1046,6 +1089,18 @@ export default function App() {
         onRegister={openRegister}
         onSignIn={signIn}
         onResetPassword={resetPassword}
+        onAdminLogin={openAdminLogin}
+      />
+    );
+  }
+
+  if (path === "/admin-login") {
+    return (
+      <LoginPage
+        isAdministratorLogin
+        onStandardLogin={openLogin}
+        onSignIn={signIn}
+        onResetPassword={resetPassword}
       />
     );
   }
@@ -1073,6 +1128,7 @@ export default function App() {
   return (
     <HomePage
       onLogin={openLogin}
+      onAdminLogin={openAdminLogin}
       onSignOut={signOut}
       user={authSession?.user ?? null}
       profile={roleProfile}
@@ -1087,6 +1143,7 @@ function getCurrentPage() {
     const publicRoutes = [
       "/",
       "/login",
+      "/admin-login",
       "/register",
       "/password-reset",
       "/verification-pending",
@@ -1108,6 +1165,7 @@ function getCurrentPage() {
   if (knownRoute(directPath)) return directPath;
   if (directPath.endsWith("/index.html") || directPath === "/") return "/";
   if (directPath.endsWith("/login")) return "/login";
+  if (directPath.endsWith("/admin-login")) return "/admin-login";
   if (directPath.endsWith("/register")) return "/register";
   if (directPath.endsWith("/password-reset")) return "/password-reset";
   const directRoleRoute = `/${directPath.split("/").slice(-2).join("/")}`;

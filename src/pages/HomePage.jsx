@@ -283,7 +283,7 @@ function PhotoCredits() {
     </section>
   );
 }
-export default function HomePage({ onLogin, onSignOut, user, profile }) {
+export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profile }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -301,6 +301,10 @@ export default function HomePage({ onLogin, onSignOut, user, profile }) {
   const login = () => {
     close();
     onLogin();
+  };
+  const adminLogin = () => {
+    close();
+    onAdminLogin();
   };
   const nav = [
     ["About", "#about"],
@@ -336,6 +340,11 @@ export default function HomePage({ onLogin, onSignOut, user, profile }) {
                 {label}
               </a>
             ))}
+            {!user && (
+              <button className="home-admin-login-link" onClick={adminLogin}>
+                Administrator sign in
+              </button>
+            )}
             <div className="mobile-nav-actions">
               {user ? (
                 <>
