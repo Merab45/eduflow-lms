@@ -1019,10 +1019,10 @@ export default function App() {
         />
       );
     }
-    if (
-      routeForProfile(authSession, roleProfile) !==
-      `/${routeRole === "administrator" ? "admin" : routeRole}/dashboard`
-    ) {
+    const destinationRoot = routeForProfile(authSession, roleProfile).split("/")[1];
+    const requestedRoot = routeRole === "administrator" ? "admin" : routeRole;
+
+    if (destinationRoot !== requestedRoot) {
       return (
         <AuthStatusPage
           title="Checking your account access"

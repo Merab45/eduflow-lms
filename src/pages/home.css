@@ -1986,6 +1986,482 @@
   color: #fff;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+.quick-access-section {
+  background: #f6f9ff;
+}
+
+.quick-access-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.quick-access-card {
+  min-height: 190px;
+  padding: 21px;
+  border: 1px solid #e5edf9;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 9px 25px #1c3e7108;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.quick-access-card:hover {
+  transform: translateY(-3px);
+  border-color: #cbdaf4;
+  box-shadow: 0 15px 30px #1c3e7112;
+}
+
+.quick-access-icon,
+.portal-access-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #1e50b4;
+  background: #edf4ff;
+}
+
+.quick-access-card h3 {
+  margin: 14px 0 6px;
+  color: #1e2f50;
+  font: 700 14px/1.35 Manrope, sans-serif;
+}
+
+.quick-access-card p {
+  min-height: 38px;
+  margin: 0;
+  color: #73819a;
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.quick-access-card a,
+.quick-access-card button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+  padding: 0;
+  border: 0;
+  color: #2857bd;
+  background: transparent;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.resources-section {
+  padding: 0 max(32px, calc((100% - 1200px) / 2)) 64px;
+  background: #f6f9ff;
+}
+
+.resources-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 24px;
+  border: 1px dashed #cddaf0;
+  border-radius: 13px;
+  background: #ffffffb8;
+}
+
+.resources-card > div {
+  flex: 1;
+}
+
+.resources-card h2 {
+  margin: 5px 0;
+  color: #1e2f50;
+  font: 700 15px/1.4 Manrope, sans-serif;
+}
+
+.resources-card p {
+  margin: 0;
+  color: #73819a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.resources-card > svg {
+  color: #9aaac3;
+}
+
+.feature-status {
+  display: inline-flex;
+  margin-top: 13px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #28644e;
+  background: #eaf7f0;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.feature-status-planned {
+  color: #71601d;
+  background: #fff7dc;
+}
+
+.portal-preview-section {
+  display: block;
+  background: #f4f8ff;
+}
+
+.portal-access-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.portal-access-card {
+  display: flex;
+  min-height: 390px;
+  flex-direction: column;
+  padding: 28px;
+  border: 1px solid #e3ebf8;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 16px 38px #1638690d;
+}
+
+.portal-access-label {
+  margin-top: 17px;
+  color: #7086b0;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.25px;
+}
+
+.portal-access-card h3 {
+  margin: 8px 0;
+  color: #1d2f51;
+  font: 800 22px/1.25 Manrope, sans-serif;
+}
+
+.portal-access-card > p {
+  max-width: 480px;
+  margin: 0;
+  color: #718099;
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.portal-access-card ul {
+  display: grid;
+  gap: 11px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal-access-card li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #4e607d;
+  font-size: 11px;
+}
+
+.portal-access-card li svg {
+  color: #3c67be;
+}
+
+.portal-access-status {
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #5d6f8d;
+  background: #f3f7fd;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.portal-access-card .home-button {
+  width: 100%;
+  margin-top: 13px;
+}
+
+.admissions-boundary-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 880px;
+  margin: -12px auto 28px;
+  padding: 15px 18px;
+  border: 1px solid #dce8fa;
+  border-radius: 11px;
+  color: #466080;
+  background: #f5f9ff;
+}
+
+.admissions-boundary-note > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #315eb5;
+}
+
+.admissions-boundary-note p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.steps-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.course-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(160px, 220px) minmax(130px, 180px);
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.course-search-field,
+.course-select-field {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid #dfe7f2;
+  border-radius: 9px;
+  color: #7890b4;
+  background: #fff;
+}
+
+.course-search-field input,
+.course-select-field select {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  color: #344866;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+}
+
+.course-search-field:focus-within,
+.course-select-field:focus-within {
+  border-color: #7da2e8;
+  box-shadow: 0 0 0 3px #1e50b415;
+}
+
+.course-card {
+  min-height: 230px;
+}
+
+.course-card-topline {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 17px;
+  background: linear-gradient(135deg, #f0f6ff, #e5efff);
+}
+
+.course-code {
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: #49638b;
+  background: #ffffffc9;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.course-info h3 {
+  min-height: auto;
+  font-size: 14px;
+}
+
+.course-info p {
+  min-height: 0;
+  font-size: 10px;
+}
+
+.course-details {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #edf1f6;
+}
+
+.course-details > div {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 8px;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.course-details dt {
+  color: #8794a8;
+}
+
+.course-details dd {
+  margin: 0;
+  color: #4e607b;
+  font-weight: 700;
+}
+
+.catalogue-empty-state {
+  display: flex;
+  min-height: 155px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 24px;
+  border: 1px dashed #cbd9ee;
+  border-radius: 13px;
+  color: #74839a;
+  background: #f8fbff;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.catalogue-empty-state svg {
+  color: #6d87b9;
+}
+
+.catalogue-empty-state b {
+  color: #344866;
+  font-size: 13px;
+}
+
+.footer-policy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 auto 18px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  color: #c1cce0;
+  background: #ffffff08;
+}
+
+.footer-policy-note svg {
+  flex: 0 0 auto;
+  color: #91b2f3;
+}
+
+.footer-policy-note p {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.footer-policy-links {
+  display: flex;
+  gap: 14px;
+}
+
+.footer-policy-links a {
+  color: #d6e1f4;
+  font-size: 9px;
+}
+
+.footer-policy-links a:hover {
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .home-nav {
+    gap: 13px;
+    margin-left: 18px;
+  }
+
+  .home-nav > a,
+  .home-admin-login-link {
+    font-size: 10px;
+  }
+
+  .quick-access-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .portal-access-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-access-card {
+    min-height: 0;
+    padding: 23px;
+  }
+
+  .course-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .course-search-field {
+    grid-column: 1 / -1;
+  }
+
+  .resources-section {
+    padding: 0 20px 48px;
+  }
+
+  .footer-policy-links {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .quick-access-grid,
+  .steps-grid,
+  .course-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .course-search-field {
+    grid-column: auto;
+  }
+
+  .quick-access-card {
+    min-height: 170px;
+  }
+
+  .resources-card {
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .resources-card > svg {
+    display: none;
+  }
+
+  .admissions-boundary-note {
+    margin-top: -8px;
+    padding: 13px;
+  }
+
+  .footer-policy-links {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 .home-header .home-button-primary {
   color: #062b65;
   background: #fff;

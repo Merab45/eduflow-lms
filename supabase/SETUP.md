@@ -12,6 +12,8 @@ institution.
 3. Paste the SQL into a new query and run it.
 4. Run `supabase/migrations/202612020001_admin_approval_workflows.sql` to add
    approval audit fields and administrator-only RPC functions.
+5. Run `supabase/migrations/202612020002_create_course_catalogue.sql` to add the
+   public course catalogue used by the landing page.
 
 This creates a profile row when an Auth user is created. Row-level security
 allows each signed-in user to read only their own profile. Public signup cannot
@@ -91,9 +93,49 @@ The public form deliberately does not create lecturer or administrator roles.
 Lecturer self-registration remains blocked until a server-verified invitation
 flow is implemented. Institution staff may provision a `lecturer_pending`
 profile using a trusted process; an active administrator can then approve it.
-No course, department, assignment, exam, attendance, or results tables exist in
-this foundation yet, so those sections show explicit empty states. When those
-tables are added, give each table its own RLS policies before displaying
-institutional records; the existing `profiles` policy protects only the
-signed-in user's profile. Admin RPC functions expose only the data needed by
-the verified administrator and validate the administrator role server-side.
+Only the course catalogue exists among the academic record tables; department,
+assignment, exam, attendance, and results records are not connected yet, so the
+related sections show explicit empty states. Give each future table its own
+RLS policies before displaying institutional records; the existing `profiles`
+policy protects only the signed-in user's profile. Admin RPC functions expose
+only the data needed by the verified administrator and validate the
+administrator role server-side.
+
+## Publish verified courses
+
+The course catalogue starts empty. The migration creates `public.courses` with
+name, code, department, level, duration, entry requirements, description and a
+`published` flag. The public landing page can read only rows where `published`
+is true. Students and anonymous visitors cannot add or change course records.
+
+Until the administrator course-management page is implemented, an institution
+owner can add verified records from the Supabase SQL Editor. Replace the values
+with the institution's approved details and keep records unpublished until
+they are ready to appear publicly:
+
+```sql
+insert into public.courses (
+  name,
+  course_code,
+  department,
+  level,
+  duration,
+  entry_requirements,
+  description,
+  published
+)
+values (
+  'Verified course name',
+  'Verified course code',
+  'Verified department',
+  'Verified level',
+  'Verified duration',
+  'Verified entry requirements',
+  'Approved public description',
+  false
+);
+```
+
+Set `published` to `true` only after the course information is confirmed.
+Unpublished records remain hidden from the public catalogue. The migration does
+not seed or invent sample courses.

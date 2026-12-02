@@ -4,131 +4,83 @@ import {
   ArrowRight,
   Award,
   BookOpen,
-  Camera,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   Check,
   CheckCircle2,
   ClipboardCheck,
+  Download,
+  FileDown,
   FileCheck2,
   GraduationCap,
-  LayoutDashboard,
+  Library,
   Menu,
-  MessageSquareText,
   MonitorCheck,
-  Mail,
   Pause,
   Play,
+  Search,
+  School,
+  ShieldCheck,
+  SlidersHorizontal,
   UsersRound,
   X,
   Zap,
 } from "lucide-react";
 import "./home.css";
+import { supabase } from "../lib/supabase.js";
 
 // Public landing page content is kept in data arrays for easy editing.
 const features = [
   {
     icon: BookOpen,
-    title: "Online Courses",
-    text: "Access learning materials and course content anytime.",
+    title: "Course catalogue",
+    text: "Browse programmes published by your institution.",
+    status: "Published courses only",
   },
   {
     icon: ChartNoAxesColumnIncreasing,
     title: "Student Dashboard",
-    text: "Monitor your learning progress and academic activities.",
+    text: "Check account access and the learning areas enabled for you.",
+    status: "Account access",
   },
   {
     icon: ClipboardCheck,
     title: "Assignment Management",
-    text: "Submit assignments and receive feedback online.",
+    text: "Assignment tools will appear when your institution connects them.",
+    status: "Planned",
   },
   {
     icon: MonitorCheck,
     title: "Online Exams",
-    text: "Take quizzes and assessments digitally.",
+    text: "Online assessments are planned for a later release.",
+    status: "Planned",
   },
   {
     icon: Award,
     title: "Academic Results",
-    text: "View grades and track your performance.",
+    text: "Results will appear when academic records are connected.",
+    status: "Planned",
   },
   {
     icon: UsersRound,
     title: "Lecturer Tools",
-    text: "Manage courses, learning materials and students.",
+    text: "Teaching tools are being prepared for institution setup.",
+    status: "Planned",
   },
-];
-const stats = [
-  { value: "100+", label: "Courses", icon: BookOpen },
-  { value: "1,000+", label: "Students", icon: UsersRound },
-  { value: "50+", label: "Lecturers", icon: GraduationCap },
-  { value: "10+", label: "Departments", icon: ChartNoAxesColumnIncreasing },
 ];
 const steps = [
-  [
-    "01",
-    "Create Your Account",
-    "Register with your institution email and student details. Your institution verifies your account.",
-  ],
-  ["02", "Access Your Courses", "Sign in and explore courses made available through your institution."],
-  [
-    "03",
-    "Learn and Grow",
-    "Study materials, complete assignments and track your progress.",
-  ],
-];
-const courses = [
-  {
-    name: "Information Technology",
-    desc: "Build practical digital skills for a connected world.",
-    category: "COMPUTING",
-    image:
-      "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=85",
-    color: "it",
-  },
-  {
-    name: "Business Management",
-    desc: "Develop the skills to lead teams and grow organisations.",
-    category: "BUSINESS",
-    image:
-      "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=85",
-    color: "business",
-  },
-  {
-    name: "Electrical Engineering",
-    desc: "Learn the systems that power homes, industry and more.",
-    category: "ENGINEERING",
-    image:
-      "https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=900&q=85",
-    color: "engineering",
-  },
-  {
-    name: "Hospitality Management",
-    desc: "Create memorable guest experiences through service.",
-    category: "HOSPITALITY",
-    image:
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=85",
-    color: "hospitality",
-  },
+  ["01", "Get admitted", "Apply directly to your chosen college through its official admissions process. EduFlow does not process college admission applications."],
+  ["02", "Create an LMS account", "Once eligible, register with your admission number and institution email address."],
+  ["03", "Confirm your email", "Open the confirmation link sent by Supabase Auth to verify your email address."],
+  ["04", "Wait for institution approval", "Your institution verifies your details and activates your LMS access."],
 ];
 
 const studentPhotos = [
   {
-    title: "Computer lab",
-    location: "Lulu Girls High School, Diani",
-    image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/LG_Comp_Lab.jpg/960px-LG_Comp_Lab.jpg",
-    source: "https://commons.wikimedia.org/wiki/File:LG_Comp_Lab.jpg",
-    author: "NjeruMM",
-    license: "CC BY-SA 4.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-    alt: "Students working in a computer laboratory at Lulu Girls High School in Diani, Kenya",
-  },
-  {
     title: "Learning together",
     location: "Pwani University",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Students_at_Pwani_University,_Kenya.jpg/960px-Students_at_Pwani_University,_Kenya.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Students_at_Pwani_University,_Kenya.jpg/640px-Students_at_Pwani_University,_Kenya.jpg",
     source:
       "https://commons.wikimedia.org/wiki/File:Students_at_Pwani_University,_Kenya.jpg",
     author: "Ms Kabintie",
@@ -140,19 +92,19 @@ const studentPhotos = [
     title: "Digital learning",
     location: "Kenya",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/A_student_reading_from_a_laptop.jpg/960px-A_student_reading_from_a_laptop.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/A_student_reading_from_a_laptop.jpg/640px-A_student_reading_from_a_laptop.jpg",
     source:
       "https://commons.wikimedia.org/wiki/File:A_student_reading_from_a_laptop.jpg",
     author: "Jaokov",
     license: "CC BY-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-    alt: "A Kenyan student reading from a laptop",
+    alt: "A student in Kenya reading from a laptop",
   },
   {
     title: "Campus library",
     location: "Kenyatta University, Nairobi",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Kenyatta_University_Library_View_from_the_Central_Adminstration_Complex.jpg/960px-Kenyatta_University_Library_View_from_the_Central_Adminstration_Complex.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Kenyatta_University_Library_View_from_the_Central_Adminstration_Complex.jpg/640px-Kenyatta_University_Library_View_from_the_Central_Adminstration_Complex.jpg",
     source:
       "https://commons.wikimedia.org/wiki/File:Kenyatta_University_Library_View_from_the_Central_Adminstration_Complex.jpg",
     author: "Endesia94",
@@ -164,7 +116,7 @@ const studentPhotos = [
     title: "Campus life",
     location: "Strathmore University",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Strathmore-University.jpg/960px-Strathmore-University.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Strathmore-University.jpg/640px-Strathmore-University.jpg",
     source:
       "https://commons.wikimedia.org/wiki/File:Strathmore-University.jpg",
     author: "Strathmore University Kenya",
@@ -176,7 +128,7 @@ const studentPhotos = [
     title: "Graduation day",
     location: "Nairobi, Kenya",
     image:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Kenyan_Graduate.jpg/960px-Kenyan_Graduate.jpg",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Kenyan_Graduate.jpg/640px-Kenyan_Graduate.jpg",
     source:
       "https://commons.wikimedia.org/wiki/File:Kenyan_Graduate.jpg",
     author: "Ongagabrian",
@@ -225,12 +177,14 @@ function StudentShowcase({ prefersReducedMotion }) {
       className="student-photo-group"
       aria-hidden={isDuplicate ? "true" : undefined}
     >
-      {studentPhotos.map((photo) => (
+      {studentPhotos.map((photo, index) => (
         <figure className="student-photo-card" key={photo.title}>
           <img
             src={photo.image}
             alt={isDuplicate ? "" : photo.alt}
-            loading={isDuplicate ? "lazy" : "eager"}
+            loading={isDuplicate || index > 0 ? "lazy" : "eager"}
+            fetchPriority={!isDuplicate && index === 0 ? "high" : "auto"}
+            decoding="async"
           />
           <figcaption className="student-photo-caption">
             <span>{photo.location}</span>
@@ -285,9 +239,50 @@ function PhotoCredits() {
 }
 export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profile }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [courses, setCourses] = useState([]);
+  const [courseSearch, setCourseSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [levelFilter, setLevelFilter] = useState("all");
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [coursesError, setCoursesError] = useState("");
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadCourses = async () => {
+      if (!supabase) {
+        setCoursesError("The course catalogue is not configured in this environment.");
+        setCoursesLoading(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from("courses")
+          .select("id, name, course_code, department, level, duration, entry_requirements, description")
+          .eq("published", true)
+          .order("name", { ascending: true });
+
+        if (error) throw error;
+        if (isMounted) setCourses(data ?? []);
+      } catch {
+        if (isMounted) {
+          setCoursesError("The course catalogue is not available yet. Please check back with your institution.");
+        }
+      } finally {
+        if (isMounted) setCoursesLoading(false);
+      }
+    };
+
+    loadCourses();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -296,7 +291,6 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
     return () => motionPreference.removeEventListener("change", updateMotionPreference);
   }, []);
 
-  const carouselPaused = prefersReducedMotion;
   const close = () => setMenuOpen(false);
   const login = () => {
     close();
@@ -306,11 +300,28 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
     close();
     onAdminLogin();
   };
+  const departments = [...new Set(courses.map((course) => course.department).filter(Boolean))].sort();
+  const levels = [...new Set(courses.map((course) => course.level).filter(Boolean))].sort();
+  const normalizedSearch = courseSearch.trim().toLowerCase();
+  const visibleCourses = courses.filter((course) => {
+    const matchesSearch = !normalizedSearch || [
+      course.name,
+      course.course_code,
+      course.department,
+      course.level,
+    ].some((value) => String(value ?? "").toLowerCase().includes(normalizedSearch));
+
+    return (
+      matchesSearch &&
+      (departmentFilter === "all" || course.department === departmentFilter) &&
+      (levelFilter === "all" || course.level === levelFilter)
+    );
+  });
   const nav = [
     ["About", "#about"],
     ["Courses", "#courses"],
-    ["Features", "#features"],
-    ["Portal preview", "#portal"],
+    ["Admissions", "#admissions"],
+    ["Learning Platform", "#portal"],
     ["Contact", "#contact"],
   ];
   return (
@@ -459,23 +470,33 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
           </a>
         </section>
 
-        <section className="stats-section" id="about">
-          <div className="stats-wrap">
-            {stats.map(({ value, label, icon: Icon }) => (
-              <div className="stat-item" key={label}>
-                <span className="stat-icon">
-                  <Icon size={18} />
-                </span>
-                <div>
-                  <b>{value}</b>
-                  <small>{label}</small>
-                </div>
-              </div>
+        <section className="quick-access-section section-pad" id="about">
+          <div className="section-heading">
+            <span className="section-kicker">A CLEAR PLACE TO BEGIN</span>
+            <h2>Find your <span>next step</span></h2>
+            <p>Move from course discovery to your learning workspace with direct, useful links.</p>
+          </div>
+          <div className="quick-access-grid">
+            {[
+              { title: "Explore courses", text: "Search published programmes from your institution.", icon: BookOpen, href: "#courses", action: null },
+              { title: "Admissions information", text: "Understand college admission and LMS account access.", icon: School, href: "#admissions", action: null },
+              { title: "Student portal", text: "Sign in to reach your student workspace.", icon: GraduationCap, href: null, action: login },
+              { title: "Lecturer portal", text: "Sign in with your approved lecturer account.", icon: UsersRound, href: null, action: login },
+              { title: "Learning materials", text: "Sign in to check materials your institution has made available.", icon: Library, href: null, action: login },
+              { title: "Downloads and resources", text: "See official institution resources when they are published.", icon: Download, href: "#resources", action: null },
+            ].map(({ title, text, icon: Icon, href, action }) => (
+              <article className="quick-access-card" key={title}>
+                <span className="quick-access-icon"><Icon size={19} /></span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+                {href ? (
+                  <a href={href}>Open section <ArrowRight size={14} /></a>
+                ) : (
+                  <button type="button" onClick={action}>Sign in <ArrowRight size={14} /></button>
+                )}
+              </article>
             ))}
           </div>
-          <p className="stats-caption">
-            Demonstration figures for the design · replace with institutional data
-          </p>
         </section>
 
         <section className="features-section section-pad" id="features">
@@ -492,7 +513,7 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
             </p>
           </div>
           <div className="feature-grid">
-            {features.map(({ icon: Icon, title, text }, i) => (
+            {features.map(({ icon: Icon, title, text, status }, i) => (
               <article className="feature-card" key={title}>
                 <span className={`feature-icon feature-color-${i}`}>
                   <Icon size={21} />
@@ -500,6 +521,9 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
                 <span className="feature-index">0{i + 1}</span>
                 <h3>{title}</h3>
                 <p>{text}</p>
+                <span className={`feature-status${status === "Planned" ? " feature-status-planned" : ""}`}>
+                  {status}
+                </span>
                 <span className="feature-arrow">
                   <ArrowRight size={16} />
                 </span>
@@ -509,150 +533,54 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
         </section>
 
         <section className="portal-preview-section section-pad" id="portal">
-          <div className="portal-preview-copy">
-            <span className="section-kicker">A CLEAR VIEW OF WHAT’S NEXT</span>
-            <h2>
-              One student portal.
-              <br />
-              <span>Your learning, in focus.</span>
-            </h2>
-            <p>
-              Bring courses, assignments and academic progress together in a
-              single, easy-to-follow learning space.
-            </p>
-            <ul className="portal-benefits">
-              <li>
-                <CheckCircle2 size={17} /> See course progress at a glance
-              </li>
-              <li>
-                <CheckCircle2 size={17} /> Keep track of upcoming coursework
-              </li>
-              <li>
-                <CheckCircle2 size={17} /> Find results and learning resources
-              </li>
-            </ul>
-            <button className="courses-link" onClick={login}>
-              Student login <ArrowRight size={16} />
-            </button>
+          <div className="section-heading">
+            <span className="section-kicker">TWO PURPOSE-BUILT WORKSPACES</span>
+            <h2>Access for <span>students and lecturers</span></h2>
+            <p>Use your institution-approved account. EduFlow checks your role and routes you to the correct workspace.</p>
           </div>
-
-          <div
-            className="portal-preview-card"
-            role="region"
-            aria-label="Sample student portal interface preview"
-          >
-            <div className="portal-preview-topbar">
-              <span className="portal-preview-brand">
-                <span>
-                  <GraduationCap size={16} />
-                </span>
-                EduFlow
-              </span>
-              <span className="portal-preview-label">SAMPLE PREVIEW</span>
-              <span className="portal-preview-avatar">S</span>
-            </div>
-            <div className="portal-preview-body">
-              <aside className="portal-preview-sidebar" aria-hidden="true">
-                <span className="is-active">
-                  <LayoutDashboard size={15} />
-                </span>
-                <span>
-                  <BookOpen size={15} />
-                </span>
-                <span>
-                  <FileCheck2 size={15} />
-                </span>
-                <span>
-                  <ChartNoAxesColumnIncreasing size={15} />
-                </span>
-              </aside>
-              <div className="portal-preview-main">
-                <div className="portal-preview-heading">
-                  <div>
-                    <small>STUDENT WORKSPACE</small>
-                    <h3>Good morning, learner</h3>
-                  </div>
-                  <span>
-                    <CalendarDays size={15} /> This week
-                  </span>
-                </div>
-                <div className="portal-preview-metrics">
-                  <div>
-                    <small>MY COURSES</small>
-                    <b>04</b>
-                    <span>Enrolled units</span>
-                  </div>
-                  <div>
-                    <small>PROGRESS</small>
-                    <b>68%</b>
-                    <span>Across courses</span>
-                  </div>
-                  <div>
-                    <small>TO DO</small>
-                    <b>03</b>
-                    <span>Upcoming tasks</span>
-                  </div>
-                </div>
-                <div className="portal-preview-lower">
-                  <div className="portal-course-progress">
-                    <div className="portal-panel-title">
-                      <b>Course progress</b>
-                      <span>View all</span>
-                    </div>
-                    <div className="portal-course-row">
-                      <span className="portal-course-symbol">IT</span>
-                      <div>
-                        <b>Information Technology</b>
-                        <small>Module 4 of 6</small>
-                        <i>
-                          <em style={{ width: "72%" }} />
-                        </i>
-                      </div>
-                      <strong>72%</strong>
-                    </div>
-                    <div className="portal-course-row">
-                      <span className="portal-course-symbol portal-course-symbol-green">
-                        BM
-                      </span>
-                      <div>
-                        <b>Business Management</b>
-                        <small>Module 2 of 5</small>
-                        <i>
-                          <em style={{ width: "46%" }} />
-                        </i>
-                      </div>
-                      <strong>46%</strong>
-                    </div>
-                  </div>
-                  <div className="portal-next-task">
-                    <div className="portal-panel-title">
-                      <b>Coming up</b>
-                      <MessageSquareText size={14} />
-                    </div>
-                    <span className="portal-task-date">FRI · 10:00 AM</span>
-                    <b>Submit practical report</b>
-                    <small>Electrical Engineering</small>
-                    <span className="portal-task-status">Assignment</span>
-                  </div>
-                </div>
-                <p className="portal-preview-note">
-                  Illustrative interface · sample information only
-                </p>
-              </div>
-            </div>
+          <div className="portal-access-grid">
+            <article className="portal-access-card student-access-card">
+              <span className="portal-access-icon"><GraduationCap size={22} /></span>
+              <span className="portal-access-label">STUDENT WORKSPACE</span>
+              <h3>Your learning space</h3>
+              <p>Access course materials, assignments, exams, results and progress as your institution connects them.</p>
+              <ul>
+                <li><BookOpen size={15} /> Enrolled courses and materials</li>
+                <li><ClipboardCheck size={15} /> Assignments and assessments</li>
+                <li><ChartNoAxesColumnIncreasing size={15} /> Results and learning progress</li>
+              </ul>
+              <span className="portal-access-status">Account sign-in available · LMS records pending setup</span>
+              <button className="home-button home-button-primary" onClick={login}>Student sign in <ArrowRight size={16} /></button>
+            </article>
+            <article className="portal-access-card lecturer-access-card">
+              <span className="portal-access-icon"><UsersRound size={22} /></span>
+              <span className="portal-access-label">LECTURER WORKSPACE</span>
+              <h3>Tools for teaching</h3>
+              <p>Approved lecturers will use a separate workspace for assigned courses and student learning activity.</p>
+              <ul>
+                <li><BookOpen size={15} /> Assigned courses and materials</li>
+                <li><FileCheck2 size={15} /> Student submissions</li>
+                <li><CalendarDays size={15} /> Attendance and marks</li>
+              </ul>
+              <span className="portal-access-status">Lecturer access requires institution approval</span>
+              <button className="home-button home-button-secondary" onClick={login}>Lecturer sign in <ArrowRight size={16} /></button>
+            </article>
           </div>
         </section>
 
-        <section className="steps-section section-pad">
+        <section className="steps-section section-pad" id="admissions">
           <div className="section-heading">
-            <span className="section-kicker">YOUR NEXT CHAPTER</span>
+            <span className="section-kicker">ADMISSIONS AND ACCOUNT ACCESS</span>
             <h2>
-              Start Learning in <span>Three Simple Steps</span>
+              From college admission to <span>EduFlow access</span>
             </h2>
             <p>
-              Getting started is straightforward. Your institution helps you
-              every step of the way.
+              College admission is handled by the institution. EduFlow provides an LMS account only; creating one does not admit you to a college.
             </p>
+          </div>
+          <div className="admissions-boundary-note">
+            <School size={18} />
+            <p><b>Applying to college?</b> Follow the admissions instructions published by your chosen institution. <b>Already admitted?</b> Register for LMS access and wait for the institution to verify your details.</p>
           </div>
           <div className="steps-grid">
             {steps.map(([number, title, text], i) => (
@@ -668,52 +596,91 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
           </div>
         </section>
 
+        <section className="resources-section" id="resources" aria-labelledby="resources-title">
+          <div className="resources-card">
+            <span className="quick-access-icon"><FileDown size={19} /></span>
+            <div>
+              <span className="section-kicker">INSTITUTION RESOURCES</span>
+              <h2 id="resources-title">Downloads and learning resources</h2>
+              <p>No official documents or course resources have been published here yet. Check with your institution for current materials.</p>
+            </div>
+            <Download size={20} aria-hidden="true" />
+          </div>
+        </section>
+
         <section className="courses-section section-pad" id="courses">
           <div className="courses-heading">
             <div className="section-heading section-heading-left">
               <span className="section-kicker">LEARN WITH PURPOSE</span>
               <h2>
-                Explore <span>Popular Courses</span>
+                Explore <span>Published Courses</span>
               </h2>
               <p>
-                Discover career-focused fields from colleges and TVET
-                institutions.
+                Search the programmes your institution has published to EduFlow.
               </p>
             </div>
-            <button className="courses-link" onClick={login}>
-              Explore learning <ArrowRight size={16} />
-            </button>
           </div>
-          <div className="course-grid">
-            {courses.map((course) => (
-              <article className="course-card" key={course.name}>
-                <div
-                  className={`course-image course-${course.color}`}
-                  style={{
-                    backgroundImage: `linear-gradient(180deg,transparent 45%,rgba(12,31,68,.35)),url("${course.image}")`,
-                  }}
-                  role="img"
-                  aria-label={`${course.name} learning`}
-                >
-                  <span className="course-category">{course.category}</span>
-                  <span className="course-image-mark">
-                    <GraduationCap size={19} />
-                  </span>
-                </div>
-                <div className="course-info">
-                  <h3>{course.name}</h3>
-                  <p>{course.desc}</p>
-                  <button onClick={login}>
-                    Learn more <ArrowRight size={14} />
-                  </button>
-                </div>
-              </article>
-            ))}
+          <div className="course-filters" role="search" aria-label="Search the course catalogue">
+            <label className="course-search-field">
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                value={courseSearch}
+                onChange={(event) => setCourseSearch(event.target.value)}
+                placeholder="Search course name, code, department or level"
+                aria-label="Search courses"
+              />
+            </label>
+            <label className="course-select-field">
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span className="sr-only">Filter courses by department</span>
+              <select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}>
+                <option value="all">All departments</option>
+                {departments.map((department) => <option key={department} value={department}>{department}</option>)}
+              </select>
+            </label>
+            <label className="course-select-field">
+              <span className="sr-only">Filter courses by level</span>
+              <select value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}>
+                <option value="all">All levels</option>
+                {levels.map((level) => <option key={level} value={level}>{level}</option>)}
+              </select>
+            </label>
           </div>
-          <p className="sample-note">
-            Course examples shown for demonstration. Offerings depend on your
-            institution.
-          </p>
+          {coursesLoading ? (
+            <div className="catalogue-empty-state" role="status">Loading published courses…</div>
+          ) : coursesError ? (
+            <div className="catalogue-empty-state" role="status">{coursesError}</div>
+          ) : visibleCourses.length ? (
+            <div className="course-grid">
+              {visibleCourses.map((course) => (
+                <article className="course-card" key={course.id}>
+                  <div className="course-card-topline">
+                    <span className="course-image-mark"><BookOpen size={19} /></span>
+                    {course.course_code && <span className="course-code">{course.course_code}</span>}
+                  </div>
+                  <div className="course-info">
+                    <h3>{course.name}</h3>
+                    {course.description && <p>{course.description}</p>}
+                    <dl className="course-details">
+                      {course.department && <div><dt>Department</dt><dd>{course.department}</dd></div>}
+                      {course.level && <div><dt>Level</dt><dd>{course.level}</dd></div>}
+                      {course.duration && <div><dt>Duration</dt><dd>{course.duration}</dd></div>}
+                      {course.entry_requirements && <div><dt>Entry requirements</dt><dd>{course.entry_requirements}</dd></div>}
+                    </dl>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : courses.length ? (
+            <div className="catalogue-empty-state" role="status">No published courses match those filters.</div>
+          ) : (
+            <div className="catalogue-empty-state" role="status">
+              <BookOpen size={20} />
+              <b>No courses have been published yet.</b>
+              <span>The catalogue will show official course details after your institution adds them.</span>
+            </div>
+          )}
         </section>
 
         <section className="cta-section">
@@ -764,34 +731,34 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
               A connected learning space for students, lecturers and
               institutions across Kenya.
             </p>
-            <div className="social-links">
-              <span role="img" aria-label="Email contact details coming soon"><Mail size={15} /></span>
-              <span role="img" aria-label="Professional social links coming soon"><UsersRound size={15} /></span>
-              <span role="img" aria-label="Instagram profile coming soon"><Camera size={15} /></span>
-            </div>
           </div>
           <div className="footer-links">
             <h3>Explore</h3>
             <a href="#home">Home</a>
             <a href="#about">About EduFlow</a>
-            <a href="#courses">Popular courses</a>
+            <a href="#courses">Course catalogue</a>
+            <a href="#admissions">Admissions information</a>
             <a href="#features">Platform features</a>
           </div>
           <div className="footer-links">
-            <h3>Learning</h3>
-            <a href="#features">Student resources</a>
-            <a href="#features">Lecturer tools</a>
-            <a href="#contact">Help &amp; support</a>
-            <button onClick={login}>Sign in to your account</button>
+            <h3>Student and lecturer support</h3>
+            <button onClick={login}>Student sign in</button>
+            <button onClick={login}>Lecturer sign in</button>
+            <a href="#resources">Downloads and resources</a>
+            <a href="#contact">Help and support</a>
           </div>
           <div className="footer-links footer-contact">
             <h3>Get in touch</h3>
             <span>Made for learning in Kenya</span>
-            <span>Contact details coming soon.</span>
-            <span>Nairobi, Kenya</span>
+            <span>Institution contact details have not been provided yet.</span>
+            {!user && <button onClick={adminLogin}>Administrator sign in</button>}
           </div>
         </div>
         <PhotoCredits />
+        <div className="footer-policy-note" id="policies">
+          <ShieldCheck size={16} />
+          <p>Privacy policy and terms documents have not been provided by the institution. They should be published here before account holders are asked to accept them.</p>
+        </div>
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} EduFlow LMS. All rights reserved.
@@ -799,6 +766,10 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, user, profi
           <span>
             Designed for colleges and TVET institutions in Kenya{" "}
             <span className="kenya-dot">●</span>
+          </span>
+          <span className="footer-policy-links">
+            <a href="#policies">Privacy policy</a>
+            <a href="#policies">Terms and conditions</a>
           </span>
         </div>
       </footer>
