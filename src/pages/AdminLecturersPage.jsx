@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleAlert,
   Eye,
+  FileDown,
   GraduationCap,
   LoaderCircle,
   Pencil,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { Button, Card } from "../components/ui.jsx";
 import { supabase } from "../lib/supabase.js";
+import { downloadCsv } from "../lib/csv.js";
 import AdminPasswordResetAction from "./AdminPasswordResetAction.jsx";
 
 const pageSize = 25;
@@ -38,6 +40,7 @@ export default function AdminLecturersPage() {
   const [viewing, setViewing] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -133,6 +136,49 @@ export default function AdminLecturersPage() {
     }
   };
 
+  const exportLecturers = async () => {
+    if (!supabase || isExporting) return;
+    setIsExporting(true);
+    setError("");
+    try {
+      const records = [];
+      let offset = 0;
+      let recordCount = Number(total);
+      do {
+        const { data, error: rpcError } = await supabase.rpc("admin_list_lecturers", {
+          p_search: search.trim() || null,
+          p_status: status || null,
+          p_department: department || null,
+          p_page_size: 100,
+          p_page_offset: offset,
+        });
+        if (rpcError) throw rpcError;
+        const batch = data ?? [];
+        records.push(...batch);
+        recordCount = Number(batch[0]?.total_count ?? 0);
+        offset += batch.length;
+        if (!batch.length) break;
+      } while (records.length < recordCount);
+      downloadCsv("lakeview-lecturers.csv", [
+        ["Lecturer record ID", "lecturer_record_id"],
+        ["Staff number", "lecturer_id"],
+        ["First name", "first_name"],
+        ["Last name", "last_name"],
+        ["Email", "email"],
+        ["Phone", "phone"],
+        ["Department", "department"],
+        ["Specialization", "subject_specialization"],
+        ["Employment status", "employment_status"],
+        ["Date employed", "date_employed"],
+      ], records);
+      setNotice(`${records.length} lecturer record${records.length === 1 ? "" : "s"} exported from Supabase.`);
+    } catch {
+      setError("Lecturer records could not be exported. Confirm the administrator session and database connection.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const openEditor = (row = null) => setEditor(row ? { ...row } : {
     lecturer_record_id: null,
     lecturer_id: "",
@@ -174,6 +220,7 @@ export default function AdminLecturersPage() {
               <Search size={16} />
               <input type="search" value={search} onChange={(event) => updateFilter(setSearch)(event.target.value)} placeholder="Search name, email or lecturer ID" aria-label="Search lecturers" />
             </label>
+            <Button variant="quiet" onClick={exportLecturers} disabled={isExporting || isLoading}><FileDown size={16} /> {isExporting ? "Exporting…" : "Export CSV"}</Button>
             <Button onClick={() => openEditor()}><Plus size={16} /> Add lecturer</Button>
           </div>
         </div>

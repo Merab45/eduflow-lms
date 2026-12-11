@@ -100,6 +100,16 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
   const activities = overview?.recent_activity ?? [];
   const displayValue = (value) =>
     isLoading ? "…" : error || !overview ? "—" : value ?? "0";
+  const categoryCounts = [
+    ["Students", overview?.total_students, overview != null],
+    ["Lecturers", overview?.total_lecturers, overview != null],
+    ["Courses", overview?.total_courses, overview?.course_data_available === true],
+    ["Departments", overview?.total_departments, overview?.department_data_available === true],
+  ];
+  const chartMaximum = Math.max(
+    1,
+    ...categoryCounts.filter(([, , available]) => available).map(([, value]) => Number(value ?? 0)),
+  );
 
   return (
     <>
@@ -138,6 +148,32 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
         <OverviewMetric icon={UserCheck} label="Pending student approvals" value={displayValue(overview?.pending_student_approvals)} note="Awaiting college review" />
         <OverviewMetric icon={CheckCheck} label="Pending lecturer approvals" value={displayValue(overview?.pending_lecturer_approvals)} note="Awaiting college review" />
       </div>
+
+      <Card className="admin-record-chart">
+        <div className="admin-chart-heading">
+          <div>
+            <span className="eyebrow-label">LIVE DATABASE SNAPSHOT</span>
+            <h3>College records at a glance</h3>
+            <p>Counts below are returned by the authenticated Supabase administration overview.</p>
+          </div>
+          <span className="admin-chart-badge"><Activity size={14} /> Live totals</span>
+        </div>
+        {error ? (
+          <div className="admin-chart-empty">Connect the administration database functions to view live record totals.</div>
+        ) : (
+          <div className="admin-chart-rows">
+            {categoryCounts.map(([label, value, available]) => (
+              <div className="admin-chart-row" key={label}>
+                <span>{label}</span>
+                <div className="admin-chart-track" aria-hidden="true">
+                  <i style={{ width: available ? `${(Number(value ?? 0) / chartMaximum) * 100}%` : "0%" }} />
+                </div>
+                <strong>{isLoading ? "…" : available ? Number(value ?? 0).toLocaleString() : "—"}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
       <div className="lower-grid admin-lower-grid">
         <Card className="activity-card admin-activity-card">

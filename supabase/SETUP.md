@@ -31,6 +31,9 @@ institution.
 11. Run `supabase/migrations/202612110002_secure_admin_password_resets.sql`
     to show linked Auth-account status in the student/lecturer lists and create
     a private reset-request audit log. The log contains no password or token.
+12. Run `supabase/migrations/202612110003_admin_department_edit.sql` to allow
+    verified administrators to rename departments while updating matching
+    student, lecturer and course department labels in the same transaction.
 
 This creates a profile row when an Auth user is created. Row-level security
 allows each signed-in user to read only their own profile. Public signup cannot

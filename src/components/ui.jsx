@@ -1,4 +1,5 @@
 import { GraduationCap } from "lucide-react";
+import { useId } from "react";
 import { school } from "../config/school.js";
 
 /** Lakeview Crest College wordmark shared by the public and workspace interfaces. */
@@ -46,15 +47,19 @@ export function Card({ children, className = "" }) {
 }
 
 /** Labeled form field with an optional decorative icon. */
-export function TextField({ label, icon: Icon, type = "text", ...props }) {
+export function TextField({ label, icon: Icon, type = "text", trailingAction, ...props }) {
+  const generatedId = useId();
+  const inputId = props.id || generatedId;
+
   return (
-    <label className="field">
-      <span>{label}</span>
+    <div className="field">
+      <label htmlFor={inputId}>{label}</label>
       <span className="field-control">
         {Icon && <Icon size={17} />}
-        <input type={type} {...props} />
+        <input id={inputId} type={type} {...props} />
+        {trailingAction}
       </span>
-    </label>
+    </div>
   );
 }
 

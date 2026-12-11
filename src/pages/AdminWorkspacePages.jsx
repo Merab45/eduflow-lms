@@ -9,6 +9,7 @@ import {
   Eye,
   FileBarChart,
   FileDown,
+  FileUp,
   GraduationCap,
   LoaderCircle,
   Pencil,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { Button, Card } from "../components/ui.jsx";
 import { supabase } from "../lib/supabase.js";
+import { downloadCsv } from "../lib/csv.js";
 import AdminPasswordResetAction from "./AdminPasswordResetAction.jsx";
 
 function PageHeading({ icon: Icon, label, title, description, onRefresh, isLoading }) {
@@ -123,6 +125,40 @@ function dateLabel(value) {
   return value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "—";
 }
 
+function parseCsvRows(source) {
+  const rows = [];
+  let row = [];
+  let value = "";
+  let quoted = false;
+  const input = source.replace(/^\uFEFF/, "");
+
+  for (let index = 0; index < input.length; index += 1) {
+    const character = input[index];
+    if (quoted && character === '"' && input[index + 1] === '"') {
+      value += '"';
+      index += 1;
+    } else if (character === '"') {
+      quoted = !quoted;
+    } else if (!quoted && character === ",") {
+      row.push(value);
+      value = "";
+    } else if (!quoted && (character === "\n" || character === "\r")) {
+      if (character === "\r" && input[index + 1] === "\n") index += 1;
+      row.push(value);
+      if (row.some((cell) => cell.trim())) rows.push(row);
+      row = [];
+      value = "";
+    } else {
+      value += character;
+    }
+  }
+
+  if (quoted) throw new Error("The CSV contains an unclosed quote. Fix the file and try again.");
+  row.push(value);
+  if (row.some((cell) => cell.trim())) rows.push(row);
+  return rows;
+}
+
 export function AdminStudentsPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -135,6 +171,8 @@ export function AdminStudentsPage() {
   const [options, setOptions] = useState({ student_departments: [], student_courses: [] });
   const [isLoading, setIsLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [editor, setEditor] = useState(null);
@@ -232,6 +270,122 @@ export function AdminStudentsPage() {
     }
   };
 
+  const exportStudents = async () => {
+    if (!supabase || isExporting) return;
+    setIsExporting(true);
+    setError("");
+    try {
+      const records = [];
+      let offset = 0;
+      let recordCount = Number(total);
+      do {
+        const { data, error: rpcError } = await supabase.rpc("admin_list_students", {
+          p_search: search.trim() || null,
+          p_status: status || null,
+          p_department: department || null,
+          p_course: courseFilter || null,
+          p_page_size: 100,
+          p_page_offset: offset,
+        });
+        if (rpcError) throw rpcError;
+        const batch = data ?? [];
+        records.push(...batch);
+        recordCount = Number(batch[0]?.total_count ?? 0);
+        offset += batch.length;
+        if (batch.length === 0) break;
+      } while (records.length < recordCount);
+      downloadCsv("lakeview-students.csv", [
+        ["Student ID", "student_id"],
+        ["Admission number", "admission_number"],
+        ["First name", "first_name"],
+        ["Last name", "last_name"],
+        ["Email", "email"],
+        ["Phone", "phone"],
+        ["Gender", "gender"],
+        ["Course", "course_enrolled"],
+        ["Department", "department"],
+        ["Academic year", "academic_year"],
+        ["Registration date", "registration_date"],
+        ["Status", "student_status"],
+      ], records);
+      setNotice(`${records.length} student record${records.length === 1 ? "" : "s"} exported from Supabase.`);
+    } catch {
+      setError("Student records could not be exported. Confirm the administrator session and database connection.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const importStudents = async (event) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || !supabase || isImporting) return;
+    setIsImporting(true);
+    setError("");
+    setNotice("");
+    try {
+      const rowsFromFile = parseCsvRows(await file.text());
+      if (rowsFromFile.length < 2) throw new Error("The selected CSV has no student rows.");
+      const headers = rowsFromFile[0].map((value) => value.trim().toLowerCase().replaceAll(" ", "_"));
+      const required = ["admission_number", "first_name", "last_name", "email", "course_enrolled", "department", "registration_date", "student_status"];
+      const missing = required.filter((header) => !headers.includes(header));
+      if (missing.length) throw new Error(`Missing columns: ${missing.join(", ")}. Download the CSV template and try again.`);
+      const importedRows = rowsFromFile.slice(1).map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index]?.trim() ?? ""])));
+      let imported = 0;
+      let failed = 0;
+      for (let start = 0; start < importedRows.length; start += 5) {
+        const results = await Promise.all(importedRows.slice(start, start + 5).map(async (row) => {
+          try {
+            return await supabase.rpc("admin_save_student", {
+              p_student_id: null,
+              p_admission_number: row.admission_number,
+              p_first_name: row.first_name,
+              p_last_name: row.last_name,
+              p_email: row.email,
+              p_phone: row.phone || null,
+              p_gender: row.gender || "Prefer not to say",
+              p_course_enrolled: row.course_enrolled,
+              p_department: row.department,
+              p_academic_year: row.academic_year || "Year 1",
+              p_registration_date: row.registration_date,
+              p_student_status: row.student_status || "Active",
+            });
+          } catch {
+            return { error: new Error("Student save request failed.") };
+          }
+        }));
+        results.forEach(({ error: rpcError }) => {
+          if (rpcError) failed += 1;
+          else imported += 1;
+        });
+      }
+      await load();
+      if (failed) {
+        setNotice(`${imported} student${imported === 1 ? "" : "s"} imported; ${failed} row${failed === 1 ? " needs" : "s need"} review. Duplicate admission numbers or invalid values are not inserted.`);
+      } else {
+        setNotice(`${imported} student record${imported === 1 ? "" : "s"} imported into Supabase.`);
+      }
+    } catch (importError) {
+      setError(importError.message || "The selected CSV could not be imported.");
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const downloadStudentTemplate = () => downloadCsv("student-import-template.csv", [
+    ["admission_number", "admission_number"],
+    ["first_name", "first_name"],
+    ["last_name", "last_name"],
+    ["email", "email"],
+    ["phone", "phone"],
+    ["gender", "gender"],
+    ["course_enrolled", "course_enrolled"],
+    ["department", "department"],
+    ["academic_year", "academic_year"],
+    ["registration_date", "registration_date"],
+    ["student_status", "student_status"],
+  ], []);
+
   const openEditor = (row = null) => setEditor(row ? { ...row } : {
     student_id: null, admission_number: "", first_name: "", last_name: "", email: "",
     phone: "", gender: "Prefer not to say", course_enrolled: "", department: "",
@@ -247,7 +401,7 @@ export function AdminStudentsPage() {
       <Card className="approval-list-card">
         <div className="approval-list-header">
           <div><h2><UsersRound size={17} /> Student records</h2><p>{isLoading ? "Loading student records…" : `${total} student${total === 1 ? "" : "s"} in the filtered results`}</p></div>
-          <div className="admin-page-actions"><SearchBox value={search} onChange={updateFilter(setSearch)} placeholder="Search name, email or admission number" /><Button onClick={() => openEditor()}><Plus size={16} /> Add student</Button></div>
+          <div className="admin-page-actions"><SearchBox value={search} onChange={updateFilter(setSearch)} placeholder="Search name, email or admission number" /><label className="button button-secondary admin-csv-upload"><FileUp size={16} /> {isImporting ? "Importing…" : "Import CSV"}<input type="file" accept=".csv,text/csv" onChange={importStudents} disabled={isImporting} aria-label="Import student records from CSV" /></label><Button variant="quiet" onClick={downloadStudentTemplate}><FileDown size={16} /> Template</Button><Button variant="quiet" onClick={exportStudents} disabled={isExporting || isLoading}><FileDown size={16} /> {isExporting ? "Exporting…" : "Export CSV"}</Button><Button onClick={() => openEditor()}><Plus size={16} /> Add student</Button></div>
         </div>
         <div className="admin-directory-filters">
           <label className="admin-filter-field">Status<select value={status} onChange={(e) => updateFilter(setStatus)(e.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option><option>Graduated</option></select></label>
@@ -444,6 +598,7 @@ export function AdminDepartmentsPage() {
   const state = useAdminRpc("admin_list_departments");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -458,7 +613,15 @@ export function AdminDepartmentsPage() {
     state.setError("");
     let error;
     try {
-      ({ error } = await supabase.rpc("admin_save_department", { p_name: name, p_code: code }));
+      if (editing) {
+        ({ error } = await supabase.rpc("admin_update_department", {
+          p_department_id: editing.department_id,
+          p_name: name,
+          p_code: code,
+        }));
+      } else {
+        ({ error } = await supabase.rpc("admin_save_department", { p_name: name, p_code: code }));
+      }
     } catch {
       error = new Error("Department save request failed.");
     }
@@ -466,7 +629,8 @@ export function AdminDepartmentsPage() {
     else {
       setName("");
       setCode("");
-      setNotice("Department was saved in Supabase.");
+      setNotice(editing ? "Department and linked academic directory records were updated in Supabase." : "Department was saved in Supabase.");
+      setEditing(null);
       await state.load();
     }
     setSaving(false);
@@ -478,9 +642,9 @@ export function AdminDepartmentsPage() {
       <AdminNotice error={state.error} notice={notice} />
       <div className="admin-departments-layout">
         <Card className="approval-list-card"><div className="approval-list-header"><div><h2><Building2 size={17} /> Department directory</h2><p>{state.isLoading ? "Loading departments…" : `${(state.data ?? []).length} department${(state.data ?? []).length === 1 ? "" : "s"}`}</p></div></div>
-          <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Department</th><th>Code</th><th>Added</th></tr></thead><tbody>{(state.data ?? []).map((row) => <tr key={row.department_id}><td>{row.name}</td><td>{row.code || "—"}</td><td>{dateLabel(row.created_at)}</td></tr>)}{!state.isLoading && !(state.data ?? []).length && <tr><td className="approval-empty-cell" colSpan="3">{state.error ? "Department records are unavailable." : "No departments added yet."}</td></tr>}</tbody></table></div>
+          <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Department</th><th>Code</th><th>Added</th><th>Actions</th></tr></thead><tbody>{(state.data ?? []).map((row) => <tr key={row.department_id}><td>{row.name}</td><td>{row.code || "—"}</td><td>{dateLabel(row.created_at)}</td><td><button className="table-text-action" type="button" onClick={() => { setEditing(row); setName(row.name); setCode(row.code || ""); }}><Pencil size={14} /> Edit</button></td></tr>)}{!state.isLoading && !(state.data ?? []).length && <tr><td className="approval-empty-cell" colSpan="4">{state.error ? "Department records are unavailable." : "No departments added yet."}</td></tr>}</tbody></table></div>
         </Card>
-        <Card className="admin-add-card"><span className="quick-access-icon"><Plus size={18} /></span><h2>Add a department</h2><p>Use the College’s official name and optional short code.</p><form className="admin-add-form" onSubmit={addDepartment}><label>Department name<input required maxLength="120" value={name} onChange={(e) => setName(e.target.value)} /></label><label>Department code<input maxLength="24" value={code} onChange={(e) => setCode(e.target.value)} /></label><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : <Plus size={16} />} Add department</Button></form></Card>
+        <Card className="admin-add-card"><span className="quick-access-icon">{editing ? <Pencil size={18} /> : <Plus size={18} />}</span><h2>{editing ? "Edit department" : "Add a department"}</h2><p>{editing ? "Department renames are applied to linked student, lecturer and course records in the same database operation." : "Use the College’s official name and optional short code."}</p><form className="admin-add-form" onSubmit={addDepartment}><label>Department name<input required maxLength="120" value={name} onChange={(e) => setName(e.target.value)} /></label><label>Department code<input maxLength="24" value={code} onChange={(e) => setCode(e.target.value)} /></label><div className="admin-page-actions"><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : editing ? <Save size={16} /> : <Plus size={16} />} {editing ? "Save changes" : "Add department"}</Button>{editing && <Button type="button" variant="quiet" onClick={() => { setEditing(null); setName(""); setCode(""); }}>Cancel</Button>}</div></form></Card>
       </div>
     </section>
   );
@@ -497,11 +661,34 @@ export function AdminReportsPage() {
     ["Pending student approvals", data.pending_student_approvals],
     ["Pending lecturer approvals", data.pending_lecturer_approvals],
   ];
+  const reportRows = metrics.map(([label, value]) => ({ label, value: value ?? "" }));
+  const maxReportValue = Math.max(1, ...metrics.map(([, value]) => Number(value ?? 0)));
+
   return (
     <section className="admin-page-content">
-      <PageHeading icon={FileBarChart} label="COLLEGE REPORTS" title="Reports" description="Live account and approval totals available from the College records." onRefresh={state.load} isLoading={state.isLoading} />
+      <div className="admin-page-title-row">
+        <div>
+          <span className="eyebrow-label"><FileBarChart size={14} /> COLLEGE REPORTS</span>
+          <h1>Reports</h1>
+          <p>Live account and approval totals available from the College records.</p>
+        </div>
+        <div className="admin-page-actions">
+          <Button variant="quiet" onClick={() => downloadCsv("lakeview-overview-report.csv", [["Metric", "label"], ["Live count", "value"]], reportRows)} disabled={state.isLoading || !state.data}>
+            <FileDown size={16} /> Export CSV
+          </Button>
+          <Button variant="quiet" onClick={state.load} disabled={state.isLoading}>
+            <RefreshCw size={15} className={state.isLoading ? "auth-spinner" : ""} /> Refresh
+          </Button>
+        </div>
+      </div>
       <AdminNotice error={state.error} />
       <div className="metric-grid admin-report-grid">{metrics.map(([label, value]) => <Card className="metric-card admin-report-metric" key={label}><span className="placeholder-value">{state.isLoading ? "…" : value ?? "—"}</span><b>{label}</b><small>Live count from the Supabase administration overview.</small></Card>)}</div>
+      <Card className="admin-report-chart">
+        <div className="admin-chart-heading">
+          <div><span className="eyebrow-label">LIVE METRICS</span><h3>Current account and catalogue totals</h3><p>Bars compare actual counts in the returned report. They are not historical trends.</p></div>
+        </div>
+        {state.error ? <div className="admin-chart-empty">Reports are unavailable until the verified administrator overview is connected.</div> : <div className="admin-chart-rows">{metrics.map(([label, value]) => <div className="admin-chart-row" key={label}><span>{label}</span><div className="admin-chart-track" aria-hidden="true"><i style={{ width: `${(Number(value ?? 0) / maxReportValue) * 100}%` }} /></div><strong>{state.isLoading ? "…" : Number(value ?? 0).toLocaleString()}</strong></div>)}</div>}
+      </Card>
       <Card className="approval-list-card admin-report-note"><h2>Report coverage</h2><p>Current reports cover active student and lecturer profiles and pending approvals. Course reporting, attendance, exams, assignments, and academic results will appear when those data sources are connected.</p></Card>
     </section>
   );

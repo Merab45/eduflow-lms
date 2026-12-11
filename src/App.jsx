@@ -5,6 +5,8 @@ import {
   ChevronDown,
   CircleHelp,
   Construction,
+  Eye,
+  EyeOff,
   LockKeyhole,
   LoaderCircle,
   LogOut,
@@ -24,7 +26,11 @@ import { school } from "./config/school.js";
 import AdministratorDashboard from "./layouts/AdministratorDashboard.jsx";
 import LecturerDashboard from "./layouts/LecturerDashboard.jsx";
 import StudentDashboard from "./layouts/StudentDashboard.jsx";
-import { authConfigurationError, supabase } from "./lib/supabase.js";
+import {
+  authConfigurationError,
+  setRememberAuthSession,
+  supabase,
+} from "./lib/supabase.js";
 import CreateAccountPage from "./pages/CreateAccountPage.jsx";
 import AdminApprovalsPage from "./pages/AdminApprovalsPage.jsx";
 import AdminLecturersPage from "./pages/AdminLecturersPage.jsx";
@@ -35,7 +41,7 @@ import {
   AdminSettingsPage,
   AdminStudentsPage,
 } from "./pages/AdminWorkspacePages.jsx";
-import HomePage from "./pages/HomePage.jsx";
+import HomePage, { collegePhotos } from "./pages/HomePage.jsx";
 import CollegeInfoPage from "./pages/CollegeInfoPage.jsx";
 
 /** Public sign-in interface connected to Supabase Auth. */
@@ -50,6 +56,8 @@ function LoginPage({
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -61,6 +69,7 @@ function LoginPage({
       const error = await onSignIn({
         email: email.trim(),
         password: formData.get("password"),
+        rememberMe,
         expectedRole: isAdministratorLogin ? "administrator" : null,
       });
 
@@ -96,7 +105,7 @@ function LoginPage({
   };
 
   return (
-    <main className="login-page login-page-kenya">
+    <main className="login-page login-page-kenya login-page-auth">
       <div className="login-landscape" aria-hidden="true">
         <svg viewBox="0 0 1400 800" preserveAspectRatio="xMidYMax slice">
           <path
@@ -128,8 +137,17 @@ function LoginPage({
       </div>
 
       <section className="login-showcase">
-        <div className="showcase-orbit orbit-one" />
-        <div className="showcase-orbit orbit-two" />
+        <img
+          className="login-showcase-image"
+          src={collegePhotos[4].image}
+          alt="Students learning together at a Kenyan university"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+        />
+        <div className="login-showcase-overlay" />
+        <div className="showcase-orbit orbit-one" aria-hidden="true" />
+        <div className="showcase-orbit orbit-two" aria-hidden="true" />
         <div className="showcase-content">
           <Brand inverse />
           <div className="showcase-copy">
@@ -179,28 +197,47 @@ function LoginPage({
 
           <form onSubmit={handleSubmit}>
             <TextField
-              label="Email address"
+              label="Institution email or admission number"
               icon={Mail}
-              type="email"
-              placeholder="Your college email address"
-              autoComplete="email"
+              type="text"
+              placeholder="Enter your email or admission number"
+              autoComplete="username"
+              inputMode="email"
               name="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
             />
+            <p className="login-credential-hint">
+              Email sign-in is active. Admission-number sign-in is not connected yet.
+            </p>
             <TextField
               label="Password"
               icon={LockKeyhole}
-              type="password"
+              type={showPassword ? "text" : "password"}
               placeholder="Enter your password"
               autoComplete="current-password"
               name="password"
               required
+              trailingAction={(
+                <button
+                  className="login-password-toggle"
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              )}
             />
             <div className="form-options">
-              <label className="check-label">
-                <input type="checkbox" /> <span>Remember me</span>
+              <label className="check-label" title="Supabase keeps the signed-in session on this device">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(event) => setRememberMe(event.target.checked)}
+                /> <span>Remember me</span>
               </label>
               <a href="#help" onClick={showRecoveryNotice}>
                 Forgot password?
@@ -234,7 +271,7 @@ function LoginPage({
                 </button>
               </p>
               <p className="auth-switch-link auth-admin-switch">
-              College administrator?{" "}
+                College administrator?{" "}
                 <button type="button" onClick={onAdminLogin}>
                   Sign in separately
                 </button>
@@ -347,7 +384,7 @@ function PasswordResetPage({ onUpdatePassword, onBackToLogin }) {
 }
 
 /** Shared top navigation for authenticated role workspaces. */
-function Topbar({ role, profile, onMenu, onExit, onNavigate }) {
+function Topbar({ role, profile, onMenu, onExit, onNavigate, menuExpanded = false }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -362,9 +399,10 @@ function Topbar({ role, profile, onMenu, onExit, onNavigate }) {
       <button
         className="icon-button mobile-menu"
         onClick={onMenu}
-        aria-label="Open navigation"
+        aria-label={menuExpanded ? "Close navigation" : "Open navigation"}
+        aria-expanded={menuExpanded}
       >
-        <Menu size={19} />
+        {menuExpanded ? <X size={19} /> : <Menu size={19} />}
       </button>
       <div className="topbar-context">
         <span>{school.name}</span>
@@ -488,6 +526,14 @@ function Sidebar({
 }) {
   const role = roleMeta[roleKey];
   const RoleIcon = role.icon;
+  const navGroups = roleKey === "administrator"
+    ? [
+        ["OVERVIEW", role.items.filter(([, , destination]) => destination === "/admin/dashboard")],
+        ["PEOPLE & ACCESS", role.items.filter(([, , destination]) => ["/admin/approvals", "/admin/students", "/admin/lecturers"].includes(destination))],
+        ["ACADEMIC CATALOGUE", role.items.filter(([, , destination]) => ["/admin/courses", "/admin/departments"].includes(destination))],
+        ["REPORTING & SYSTEM", role.items.filter(([, , destination]) => ["/admin/reports", "/admin/settings"].includes(destination))],
+      ]
+    : [["WORKSPACE", role.items]];
 
   return (
     <>
@@ -495,7 +541,11 @@ function Sidebar({
         className={`sidebar-backdrop ${mobileOpen ? "show" : ""}`}
         onClick={closeMobile}
       />
-      <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
+      <aside
+        className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}
+        inert={roleKey === "administrator" && !mobileOpen ? true : undefined}
+        aria-hidden={roleKey === "administrator" && !mobileOpen}
+      >
         <div className="sidebar-brand">
           <Brand />
           <button
@@ -516,23 +566,27 @@ function Sidebar({
           </span>
           <ChevronDown size={14} />
         </div>
-        <span className="side-label">WORKSPACE</span>
         <nav className="side-nav" aria-label={`${role.label} navigation`}>
-          {role.items.map(([label, Icon, destination]) => (
-            <button
-              key={label}
-              className={active === destination ? "side-link active" : "side-link"}
-              onClick={() => {
-                onNavigate(destination);
-                closeMobile();
-              }}
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-              {label === "Assignments" && roleKey === "student" && (
-                <i className="side-count">—</i>
-              )}
-            </button>
+          {navGroups.map(([groupLabel, items]) => (
+            <div className="side-nav-group" key={groupLabel}>
+              <span className="side-label">{groupLabel}</span>
+              {items.map(([label, Icon, destination]) => (
+                <button
+                  key={label}
+                  className={active === destination ? "side-link active" : "side-link"}
+                  onClick={() => {
+                    onNavigate(destination);
+                    closeMobile();
+                  }}
+                >
+                  <Icon size={17} />
+                  <span>{label}</span>
+                  {label === "Assignments" && roleKey === "student" && (
+                    <i className="side-count">—</i>
+                  )}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -561,26 +615,43 @@ function Sidebar({
 function DashboardLayout({ roleKey, path, profile, children, onExit, onNavigate }) {
   const role = roleMeta[roleKey];
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const active = role.items.find(([, , destination]) => destination === path)?.[0] ?? "Overview";
 
+  useEffect(() => {
+    if (roleKey !== "administrator" || !drawerOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [drawerOpen, roleKey]);
+
   return (
-    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""} ${roleKey === "administrator" ? "admin-drawer-shell" : ""}`}>
       <Sidebar
         roleKey={roleKey}
         active={active}
         onNavigate={onNavigate}
         onExit={onExit}
-        mobileOpen={mobileOpen}
-        closeMobile={() => setMobileOpen(false)}
+        mobileOpen={roleKey === "administrator" ? drawerOpen : mobileOpen}
+        closeMobile={() => {
+          if (roleKey === "administrator") setDrawerOpen(false);
+          else setMobileOpen(false);
+        }}
       />
       <div className="app-main">
         <Topbar
           role={role}
           profile={profile}
-          onMenu={() => setMobileOpen(true)}
+          onMenu={() => {
+            if (roleKey === "administrator") setDrawerOpen((open) => !open);
+            else setMobileOpen(true);
+          }}
           onExit={onExit}
           onNavigate={onNavigate}
+          menuExpanded={roleKey === "administrator" ? drawerOpen : mobileOpen}
         />
         <div className="workspace">
           <div className="workspace-head">
@@ -917,11 +988,16 @@ export default function App() {
   const openAdminLogin = () => navigateTo("/admin-login");
   const openRegister = () => navigateTo("/register");
 
-  const signIn = async ({ email, password, expectedRole = null }) => {
+  const signIn = async ({ email, password, rememberMe = true, expectedRole = null }) => {
     if (!supabase) {
       return "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.";
     }
 
+    if (!email.includes("@")) {
+      return "Admission-number sign-in is not connected yet. Use your registered institution email.";
+    }
+
+    setRememberAuthSession(rememberMe);
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       if (error.message.toLowerCase().includes("email not confirmed")) {
@@ -930,7 +1006,7 @@ export default function App() {
       if (error.message.toLowerCase().includes("invalid login credentials")) {
         return "Email or password is incorrect, or the email address still needs confirmation.";
       }
-      return error.message;
+      return "We could not sign you in right now. Please try again or contact the College office.";
     }
 
     if (expectedRole === "administrator") {
@@ -980,7 +1056,16 @@ export default function App() {
       },
     });
 
-    if (error) return { error: error.message };
+    if (error) {
+      const message = error.message.toLowerCase();
+      if (message.includes("already registered") || message.includes("already been registered")) {
+        return { error: "An account already uses this email. Sign in or request a password reset." };
+      }
+      if (message.includes("password") && message.includes("characters")) {
+        return { error: "Choose a longer password that meets the account security requirements." };
+      }
+      return { error: "We could not create your account right now. Please check your details and try again." };
+    }
 
     if (data.session) {
       // The session/profile routing effect will send this account to its status page.
@@ -1003,7 +1088,9 @@ export default function App() {
       redirectTo: redirectUrl.toString(),
     });
 
-    return error?.message ?? null;
+    return error
+      ? "We could not request a password reset right now. Check the email address and try again."
+      : null;
   };
 
   const updatePassword = async (password) => {
@@ -1012,7 +1099,7 @@ export default function App() {
     }
 
     const { error } = await supabase.auth.updateUser({ password });
-    if (error) return error.message;
+    if (error) return "We could not update your password. Request a new reset link and try again.";
 
     navigateTo("/login");
     return null;
