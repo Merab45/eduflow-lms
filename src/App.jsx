@@ -26,6 +26,14 @@ import StudentDashboard from "./layouts/StudentDashboard.jsx";
 import { authConfigurationError, supabase } from "./lib/supabase.js";
 import CreateAccountPage from "./pages/CreateAccountPage.jsx";
 import AdminApprovalsPage from "./pages/AdminApprovalsPage.jsx";
+import AdminLecturersPage from "./pages/AdminLecturersPage.jsx";
+import {
+  AdminCoursesPage,
+  AdminDepartmentsPage,
+  AdminReportsPage,
+  AdminSettingsPage,
+  AdminStudentsPage,
+} from "./pages/AdminWorkspacePages.jsx";
 import HomePage from "./pages/HomePage.jsx";
 
 /** Public sign-in interface connected to Supabase Auth. */
@@ -529,6 +537,18 @@ function DashboardLayout({ roleKey, path, profile, children, onExit, onNavigate 
           </div>
           {path === "/admin/approvals" ? (
             <AdminApprovalsPage />
+          ) : path === "/admin/lecturers" ? (
+            <AdminLecturersPage />
+          ) : path === "/admin/students" ? (
+            <AdminStudentsPage />
+          ) : path === "/admin/courses" ? (
+            <AdminCoursesPage />
+          ) : path === "/admin/departments" ? (
+            <AdminDepartmentsPage />
+          ) : path === "/admin/reports" ? (
+            <AdminReportsPage />
+          ) : path === "/admin/settings" ? (
+            <AdminSettingsPage profile={profile} />
           ) : active === "Overview" ? (
             children
           ) : (

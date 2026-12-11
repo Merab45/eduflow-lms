@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowRight,
   BookOpen,
+  Building2,
   CheckCheck,
   GraduationCap,
   RefreshCw,
@@ -118,7 +119,7 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
       <div className="dashboard-section-heading admin-heading-row">
         <div>
           <h2>Institution overview</h2>
-          <p>Counts are read from the existing profiles table. Course data is not connected yet.</p>
+          <p>Counts come from persistent student, lecturer, course and department records in Supabase.</p>
         </div>
         <Button variant="quiet" onClick={loadOverview} disabled={isLoading}>
           <RefreshCw size={15} className={isLoading ? "auth-spinner" : ""} />
@@ -129,9 +130,10 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
       {error && <div className="form-notice admin-notice" role="alert">{error}</div>}
 
       <div className="metric-grid admin-metric-grid" aria-live="polite">
-        <OverviewMetric icon={GraduationCap} label="Total students" value={displayValue(overview?.total_students)} note="Active student profiles" />
-        <OverviewMetric icon={UsersRound} label="Total lecturers" value={displayValue(overview?.total_lecturers)} note="Approved lecturer profiles" />
-        <OverviewMetric icon={BookOpen} label="Total courses" value={overview?.course_data_available ? displayValue(overview?.total_courses) : "—"} note="Course records are not connected" />
+        <OverviewMetric icon={GraduationCap} label="Total students" value={displayValue(overview?.total_students)} note="Records in the students table" />
+        <OverviewMetric icon={UsersRound} label="Total lecturers" value={displayValue(overview?.total_lecturers)} note="Records in the lecturers table" />
+        <OverviewMetric icon={BookOpen} label="Total courses" value={overview?.course_data_available ? displayValue(overview?.total_courses) : "—"} note="All course records" />
+        <OverviewMetric icon={Building2} label="Total departments" value={overview?.department_data_available ? displayValue(overview?.total_departments) : "—"} note="All department records" />
         <OverviewMetric icon={UserCheck} label="Pending student approvals" value={displayValue(overview?.pending_student_approvals)} note="Awaiting institutional review" />
         <OverviewMetric icon={CheckCheck} label="Pending lecturer approvals" value={displayValue(overview?.pending_lecturer_approvals)} note="Awaiting institutional review" />
       </div>

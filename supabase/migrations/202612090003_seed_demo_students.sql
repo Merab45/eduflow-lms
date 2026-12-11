@@ -1,0 +1,5 @@
+-- Retired: the former 1,000-row demo seed did not match the approved directory
+-- dataset size. Apply 202612090004_student_and_lecturer_management.sql instead;
+-- it creates the structured public.students/public.lecturers tables and seeds
+-- exactly 200 students and 20 lecturers. This migration intentionally does
+-- nothing so it is safe if applied in timestamp order.

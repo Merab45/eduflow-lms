@@ -14,6 +14,16 @@ institution.
    approval audit fields and administrator-only RPC functions.
 5. Run `supabase/migrations/202612020002_create_course_catalogue.sql` to add the
    public course catalogue used by the landing page.
+6. Run `supabase/migrations/202612090001_admin_lecturer_directory.sql` to add
+   the administrator-only lecturer directory RPC.
+7. Run `supabase/migrations/202612090002_admin_directory_and_catalogue_management.sql`
+   to add the administrator-only student directory and course management RPCs,
+   plus the department table and management RPCs.
+8. `202612090003_seed_demo_students.sql` is retired and intentionally does
+   nothing; do not expect the old 1,000-row demo directory.
+9. Run `supabase/migrations/202612090004_student_and_lecturer_management.sql`
+   to create the secured `public.students` and `public.lecturers` tables and
+   seed exactly 200 fictional student records and 20 fictional lecturer records.
 
 This creates a profile row when an Auth user is created. Row-level security
 allows each signed-in user to read only their own profile. Public signup cannot
@@ -93,13 +103,20 @@ The public form deliberately does not create lecturer or administrator roles.
 Lecturer self-registration remains blocked until a server-verified invitation
 flow is implemented. Institution staff may provision a `lecturer_pending`
 profile using a trusted process; an active administrator can then approve it.
-Only the course catalogue exists among the academic record tables; department,
-assignment, exam, attendance, and results records are not connected yet, so the
-related sections show explicit empty states. Give each future table its own
-RLS policies before displaying institutional records; the existing `profiles`
-policy protects only the signed-in user's profile. Admin RPC functions expose
-only the data needed by the verified administrator and validate the
-administrator role server-side.
+Only the course catalogue and department directory exist among the academic
+record tables. Assignment, exam, attendance, and results records are not
+connected yet, so reports describe that limitation. Give each future table its
+own RLS policies before displaying institutional records; the existing
+`profiles` policy protects only the signed-in user's profile. Admin RPC
+functions expose only the data needed by a verified administrator and validate
+the administrator role server-side.
+
+The student and lecturer seed rows are fictional directory data, not Auth
+profiles. Their reserved `.invalid` email addresses and placeholder phone
+numbers cannot be used as real contact details or sign-in accounts. Replace
+them with institution-verified records before operational use. Records remain
+in the Supabase tables after logout and refresh. The administration dashboard
+uses administrator-only RPC functions; direct browser table access is revoked.
 
 ## Publish verified courses
 
@@ -108,10 +125,10 @@ name, code, department, level, duration, entry requirements, description and a
 `published` flag. The public landing page can read only rows where `published`
 is true. Students and anonymous visitors cannot add or change course records.
 
-Until the administrator course-management page is implemented, an institution
-owner can add verified records from the Supabase SQL Editor. Replace the values
-with the institution's approved details and keep records unpublished until
-they are ready to appear publicly:
+An active administrator can add and edit courses in the Courses page. Replace
+placeholder form content with institution-approved details and keep records
+unpublished until they are ready to appear publicly. For trusted manual setup,
+an institution owner can also add verified records from the Supabase SQL Editor:
 
 ```sql
 insert into public.courses (
