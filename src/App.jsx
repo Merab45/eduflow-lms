@@ -50,8 +50,11 @@ function LoginPage({
   onSignIn,
   onResetPassword,
   onAdminLogin,
+  onStudentLogin,
   onStandardLogin,
   isAdministratorLogin = false,
+  isStudentLogin = false,
+  isLecturerLogin = false,
 }) {
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
@@ -70,7 +73,7 @@ function LoginPage({
         email: email.trim(),
         password: formData.get("password"),
         rememberMe,
-        expectedRole: isAdministratorLogin ? "administrator" : null,
+        expectedRole: isAdministratorLogin ? "administrator" : isStudentLogin ? "student" : isLecturerLogin ? "lecturer" : null,
       });
 
       if (error) setNotice(error);
@@ -85,7 +88,11 @@ function LoginPage({
     event.preventDefault();
 
     if (!email.trim()) {
-      setNotice("Enter your email address first to request a password reset.");
+      setNotice("Enter your registered institution email address to request a password reset.");
+      return;
+    }
+    if (!email.includes("@")) {
+      setNotice("Password reset requires your registered institution email address. Contact the College office if you cannot access it.");
       return;
     }
 
@@ -180,11 +187,15 @@ function LoginPage({
               <LockKeyhole size={18} />
             </span>
             <div>
-              <h2>{isAdministratorLogin ? "Administrator sign in" : "Welcome back"}</h2>
+              <h2>{isAdministratorLogin ? "Administrator sign in" : isStudentLogin ? "Student sign in" : isLecturerLogin ? "Staff sign in" : "Welcome back"}</h2>
               <p>
                 {isAdministratorLogin
                   ? `Use your authorized ${school.name} administrator account.`
-                  : `Sign in to your ${school.name} account`}
+                  : isStudentLogin
+                    ? `Access your ${school.name} student portal.`
+                    : isLecturerLogin
+                      ? `Use your authorized ${school.name} staff account.`
+                      : `Sign in to your ${school.name} account`}
               </p>
             </div>
           </div>
@@ -197,10 +208,10 @@ function LoginPage({
 
           <form onSubmit={handleSubmit}>
             <TextField
-              label="Institution email or admission number"
+              label={isStudentLogin ? "Admission number or institution email" : "Institution email"}
               icon={Mail}
               type="text"
-              placeholder="Enter your email or admission number"
+              placeholder={isStudentLogin ? "e.g. EDU/2026/001 or your email" : "Enter your institution email"}
               autoComplete="username"
               inputMode="email"
               name="email"
@@ -208,9 +219,7 @@ function LoginPage({
               onChange={(event) => setEmail(event.target.value)}
               required
             />
-            <p className="login-credential-hint">
-              Email sign-in is active. Admission-number sign-in is not connected yet.
-            </p>
+            {isStudentLogin && <p className="login-credential-hint">Use the admission number or institution email already registered for your student account.</p>}
             <TextField
               label="Password"
               icon={LockKeyhole}
@@ -260,6 +269,13 @@ function LoginPage({
               Not an administrator?{" "}
               <button type="button" onClick={onStandardLogin}>
                 Student or lecturer sign in
+              </button>
+            </p>
+          ) : isLecturerLogin ? (
+            <p className="auth-switch-link">
+              Student?{" "}
+              <button type="button" onClick={onStudentLogin}>
+                Sign in to Student Portal
               </button>
             </p>
           ) : (
@@ -823,6 +839,7 @@ export default function App() {
     loading: false,
     error: null,
   });
+  const [studentAccess, setStudentAccess] = useState({ userId: null, checked: false, allowed: false, error: null });
 
   // Restore the Supabase session and keep React in sync with auth changes.
   useEffect(() => {
@@ -903,6 +920,34 @@ export default function App() {
     };
   }, [authSession?.user?.id]);
 
+  // A previously issued Auth session must still have an active, explicitly linked roster record.
+  useEffect(() => {
+    const userId = authSession?.user?.id;
+    if (!supabase || !userId || profileState.userId !== userId || profileState.loading || profileState.profile?.role !== "student") {
+      if (!userId || profileState.profile?.role !== "student") {
+        setStudentAccess({ userId: null, checked: false, allowed: false, error: null });
+      }
+      return undefined;
+    }
+
+    let active = true;
+    setStudentAccess({ userId, checked: false, allowed: false, error: null });
+    supabase.rpc("student_portal_session_valid")
+      .then(({ data, error }) => {
+        if (!active) return;
+        setStudentAccess({
+          userId,
+          checked: true,
+          allowed: !error && data === true,
+          error: error ? "Student roster access could not be verified. Apply the student authentication migrations and try again." : null,
+        });
+      })
+      .catch(() => {
+        if (active) setStudentAccess({ userId, checked: true, allowed: false, error: "Student roster access could not be verified. Try again or contact the College office." });
+      });
+    return () => { active = false; };
+  }, [authSession?.user?.id, profileState.userId, profileState.loading, profileState.profile?.role, profileState.profile?.account_status]);
+
   // Keep the visible page in sync when browser back/forward navigation is used.
   useEffect(() => {
     const handlePopState = () => {
@@ -971,7 +1016,7 @@ export default function App() {
       ? "admin"
       : destination.split("/")[1];
     const isAdministratorLoginPage = path === "/admin-login";
-    const isPublicAuthPage = ["/", "/login", "/admin-login", "/register"].includes(path);
+    const isPublicAuthPage = ["/", "/login", "/student-login", "/admin-login", "/register"].includes(path);
     const isProtectedRolePage = Boolean(currentRole);
 
     if (
@@ -985,6 +1030,7 @@ export default function App() {
   }, [authLoading, authSession, profileState, path]);
 
   const openLogin = () => navigateTo("/login");
+  const openStudentLogin = () => navigateTo("/student-login");
   const openAdminLogin = () => navigateTo("/admin-login");
   const openRegister = () => navigateTo("/register");
 
@@ -993,12 +1039,35 @@ export default function App() {
       return "Supabase is not configured. Check the VITE_SUPABASE values and restart the app.";
     }
 
-    if (!email.includes("@")) {
-      return "Admission-number sign-in is not connected yet. Use your registered institution email.";
-    }
-
     setRememberAuthSession(rememberMe);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    let data;
+    let error;
+    if (expectedRole === "student") {
+      const { data: result, error: functionError } = await supabase.functions.invoke("student-login", {
+        body: { identifier: email, password },
+      });
+      if (functionError) {
+        let message = "Student sign in is not configured yet. Contact the College administrator.";
+        try {
+          const response = functionError.context;
+          const body = response instanceof Response ? await response.json() : null;
+          if (body?.error) message = body.error;
+        } catch { /* Keep the safe configuration message. */ }
+        return message;
+      }
+      if (result?.error) return result.error;
+      const sessionResult = await supabase.auth.setSession({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+      });
+      data = sessionResult.data;
+      error = sessionResult.error;
+    } else {
+      if (!email.includes("@")) return "Enter your institution email address.";
+      const result = await supabase.auth.signInWithPassword({ email, password });
+      data = result.data;
+      error = result.error;
+    }
     if (error) {
       if (error.message.toLowerCase().includes("email not confirmed")) {
         return "Confirm your email address using the link Supabase sent before signing in.";
@@ -1021,6 +1090,18 @@ export default function App() {
       }
     }
 
+    if (expectedRole === "lecturer") {
+      const { data: profile, error: profileError } = await readOwnProfile(data.user.id);
+      const destination = profileError
+        ? null
+        : routeForProfile({ user: data.user }, profile);
+
+      if (destination !== "/lecturer/dashboard") {
+        await supabase.auth.signOut();
+        return `This account does not have active College staff access. Students should use Student Login. Contact ${school.name} for help.`;
+      }
+    }
+
     // The auth listener restores the session; the profile guard selects the
     // role-specific route after the profile query finishes.
     return null;
@@ -1039,8 +1120,27 @@ export default function App() {
       };
     }
 
+    const { data: eligibility, error: eligibilityError } = await supabase.functions.invoke("student-registration-check", {
+      body: {
+        admissionNumber: values.identity.trim(),
+        email: values.email.trim().toLowerCase(),
+      },
+    });
+    if (eligibilityError) {
+      let message = "Secure student eligibility checks are not deployed. Contact the College administrator.";
+      try {
+        const response = eligibilityError.context;
+        const body = response instanceof Response ? await response.json() : null;
+        if (body?.error) message = body.error;
+      } catch { /* Keep the safe configuration message. */ }
+      return { error: message };
+    }
+    if (!eligibility?.eligible) {
+      return { error: eligibility?.error || "This student record is not eligible for portal registration." };
+    }
+
     const redirectUrl = new URL(window.location.href);
-    redirectUrl.searchParams.set("page", "password-reset");
+    redirectUrl.searchParams.set("page", "student-login");
     redirectUrl.hash = "";
 
     const { data, error } = await supabase.auth.signUp({
@@ -1061,10 +1161,16 @@ export default function App() {
       if (message.includes("already registered") || message.includes("already been registered")) {
         return { error: "An account already uses this email. Sign in or request a password reset." };
       }
+      if (message.includes("already linked") || message.includes("duplicate key") || error.code === "23505") {
+        return { error: "This admission number or email is already linked to a portal account. Use Student Login or contact the College office." };
+      }
+      if (message.includes("student record is not eligible")) {
+        return { error: "The admission number, registered email or active student status could not be verified. Contact the College office to check your record." };
+      }
       if (message.includes("password") && message.includes("characters")) {
         return { error: "Choose a longer password that meets the account security requirements." };
       }
-      return { error: "We could not create your account right now. Please check your details and try again." };
+      return { error: `Supabase could not create the account: ${error.message}. If the details are correct, contact ${school.name} support.` };
     }
 
     if (data.session) {
@@ -1107,11 +1213,12 @@ export default function App() {
 
   const signOut = async () => {
     if (!supabase) return;
+    const returnTo = profileState.profile?.role === "student" ? "/student-login" : "/login";
     const { error } = await supabase.auth.signOut();
     if (error) return;
     setAuthSession(null);
     setProfileState({ userId: null, profile: null, loading: false, error: null });
-    navigateTo("/login");
+    navigateTo(returnTo);
   };
 
   const refreshProfile = async () => {
@@ -1160,7 +1267,7 @@ export default function App() {
       }[routeRole]
     : null;
 
-  if (authLoading && (routeRole || path === "/login" || path === "/admin-login")) {
+  if (authLoading && (routeRole || path === "/login" || path === "/student-login" || path === "/admin-login")) {
     return (
       <AuthStatusPage
         title="Restoring your session"
@@ -1175,7 +1282,7 @@ export default function App() {
         <AuthStatusPage
           title="Sign in required"
           message="Sign in to access this protected workspace."
-          onLogin={openLogin}
+          onLogin={routeRole === "student" ? openStudentLogin : openLogin}
         />
       );
     }
@@ -1198,6 +1305,12 @@ export default function App() {
           onSignOut={signOut}
         />
       );
+    }
+    if (routeRole === "student" && (studentAccess.userId !== authSession.user.id || !studentAccess.checked)) {
+      return <AuthStatusPage title="Verifying student access" message="Checking your active College student record." />;
+    }
+    if (routeRole === "student" && !studentAccess.allowed) {
+      return <AuthStatusPage title="Student access restricted" message={studentAccess.error || `This account is not linked to an active student record. Contact ${school.name} for help.`} onSignOut={signOut} />;
     }
     const destinationRoot = routeForProfile(authSession, roleProfile).split("/")[1];
     const requestedRoot = routeRole === "administrator" ? "admin" : routeRole;
@@ -1265,7 +1378,21 @@ export default function App() {
 
   if (path === "/login") {
     return (
+          <LoginPage
+        isLecturerLogin
+        onRegister={openRegister}
+        onStudentLogin={openStudentLogin}
+        onSignIn={signIn}
+        onResetPassword={resetPassword}
+        onAdminLogin={openAdminLogin}
+      />
+    );
+  }
+
+  if (path === "/student-login") {
+    return (
       <LoginPage
+        isStudentLogin
         onRegister={openRegister}
         onSignIn={signIn}
         onResetPassword={resetPassword}
@@ -1297,7 +1424,7 @@ export default function App() {
   if (path === "/register") {
     return (
       <CreateAccountPage
-        onLogin={openLogin}
+        onLogin={openStudentLogin}
         onHome={() => navigateTo("/")}
         onRegister={register}
         authConfigurationError={authConfigurationError}
@@ -1312,6 +1439,8 @@ export default function App() {
         courseId={new URL(window.location.href).searchParams.get("id")}
         onNavigate={navigateTo}
         onLogin={openLogin}
+        onStudentLogin={openStudentLogin}
+        onStaffLogin={openLogin}
         onAdminLogin={openAdminLogin}
         onRegister={openRegister}
       />
@@ -1320,7 +1449,8 @@ export default function App() {
 
   return (
     <HomePage
-      onLogin={openLogin}
+      onLogin={openStudentLogin}
+      onStaffLogin={openLogin}
       onAdminLogin={openAdminLogin}
       onSignOut={signOut}
       onNavigate={navigateTo}
@@ -1338,6 +1468,7 @@ function getCurrentPage() {
     const publicRoutes = [
       "/",
       "/login",
+      "/student-login",
       "/admin-login",
       "/register",
       "/password-reset",

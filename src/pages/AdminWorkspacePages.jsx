@@ -12,6 +12,7 @@ import {
   FileUp,
   GraduationCap,
   LoaderCircle,
+  MailPlus,
   Pencil,
   Plus,
   RefreshCw,
@@ -118,6 +119,43 @@ function SearchBox({ value, onChange, placeholder }) {
       <Search size={16} />
       <input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
     </label>
+  );
+}
+
+function StudentInviteAction({ row, onComplete }) {
+  const [sending, setSending] = useState(false);
+  const invite = async () => {
+    if (!window.confirm(`Send a secure account invitation to ${row.first_name} ${row.last_name} at ${row.email}?`)) return;
+    setSending(true);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("admin-provision-student", {
+        body: { studentId: row.student_id },
+      });
+      if (invokeError) {
+        let message = "The student invitation service is not configured. Apply the migration and deploy the Edge Function.";
+        try {
+          const response = invokeError.context;
+          const body = response instanceof Response ? await response.json() : null;
+          if (body?.error) message = body.error;
+        } catch { /* Use the actionable setup message. */ }
+        onComplete(message, true);
+      } else if (data?.error) {
+        onComplete(data.error, true);
+      } else {
+        onComplete(`A secure account setup invitation was sent to ${row.email}. The student must use the link to set their password.`, false);
+      }
+    } catch {
+      onComplete("The invitation service could not be reached. Try again or contact the system administrator.", true);
+    } finally {
+      setSending(false);
+    }
+  };
+  if (row.auth_user_id) return null;
+  return (
+    <button type="button" className="table-text-action" onClick={invite} disabled={sending || row.is_demo || row.student_status !== "Active" || !row.email}>
+      {sending ? <LoaderCircle className="auth-spinner" size={15} /> : <MailPlus size={15} />}
+      {sending ? "Sending…" : "Invite"}
+    </button>
   );
 }
 
@@ -429,7 +467,7 @@ export function AdminStudentsPage() {
         <div className="table-wrap approval-table-wrap"><table className="approval-table admin-students-table">
           <thead><tr><th>Student</th><th>Admission number</th><th>Course</th><th>Department</th><th>Email</th><th>Directory status</th><th>Account status</th><th>Password Management</th><th>Registered</th><th>Actions</th></tr></thead>
           <tbody>
-            {rows.map((row) => <tr key={row.student_id}><td><span className="approval-applicant-name">{row.first_name} {row.last_name}</span><span className="approval-email">{row.academic_year}</span></td><td>{row.admission_number}</td><td>{row.course_enrolled}</td><td>{row.department}</td><td>{row.email}</td><td><span className={`account-status-pill ${row.student_status.toLowerCase()}`}>{row.student_status}</span></td><td>{row.account_activation_status || "No portal account"}</td><td><AdminPasswordResetAction recordType="student" recordId={row.student_id} displayName={`${row.first_name} ${row.last_name}`} email={row.email} authUserId={row.auth_user_id} accountStatus={row.account_activation_status} status={row.password_reset_status} requestedAt={row.last_password_reset_request} onComplete={(message, failed = false) => { (failed ? setError : setNotice)(message); if (!failed) load(); }} /></td><td>{dateLabel(row.registration_date)}</td><td><div className="admin-row-actions"><button className="table-text-action" onClick={() => setViewing(row)} aria-label={`View ${row.first_name} ${row.last_name}`}><Eye size={15} /> View</button><button className="table-text-action" onClick={() => openEditor(row)} aria-label={`Edit ${row.first_name} ${row.last_name}`}><Pencil size={15} /> Edit</button><button className="table-text-action danger" onClick={() => deleteStudent(row)} aria-label={`Delete ${row.first_name} ${row.last_name}`}><Trash2 size={15} /> Delete</button></div></td></tr>)}
+            {rows.map((row) => <tr key={row.student_id}><td><span className="approval-applicant-name">{row.first_name} {row.last_name}</span><span className="approval-email">{row.academic_year}</span></td><td>{row.admission_number}</td><td>{row.course_enrolled}</td><td>{row.department}</td><td>{row.email}</td><td><span className={`account-status-pill ${row.student_status.toLowerCase()}`}>{row.student_status}</span></td><td>{row.account_activation_status || "No portal account"}</td><td><AdminPasswordResetAction recordType="student" recordId={row.student_id} displayName={`${row.first_name} ${row.last_name}`} email={row.email} authUserId={row.auth_user_id} accountStatus={row.account_activation_status} status={row.password_reset_status} requestedAt={row.last_password_reset_request} onComplete={(message, failed = false) => { (failed ? setError : setNotice)(message); if (!failed) load(); }} /><StudentInviteAction row={row} onComplete={(message, failed = false) => { (failed ? setError : setNotice)(message); if (!failed) load(); }} /></td><td>{dateLabel(row.registration_date)}</td><td><div className="admin-row-actions"><button className="table-text-action" onClick={() => setViewing(row)} aria-label={`View ${row.first_name} ${row.last_name}`}><Eye size={15} /> View</button><button className="table-text-action" onClick={() => openEditor(row)} aria-label={`Edit ${row.first_name} ${row.last_name}`}><Pencil size={15} /> Edit</button><button className="table-text-action danger" onClick={() => deleteStudent(row)} aria-label={`Delete ${row.first_name} ${row.last_name}`}><Trash2 size={15} /> Delete</button></div></td></tr>)}
             {!isLoading && !rows.length && <tr><td className="approval-empty-cell" colSpan="10">{error ? "Student records are unavailable." : "No student records match the selected search and filters."}</td></tr>}
           </tbody>
         </table></div>

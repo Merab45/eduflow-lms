@@ -316,7 +316,7 @@ export function PhotoCredits() {
   );
 }
 
-export default function HomePage({ onLogin, onAdminLogin, onSignOut, onNavigate, onRegister, user, profile }) {
+export default function HomePage({ onLogin, onStaffLogin, onAdminLogin, onSignOut, onNavigate, onRegister, user, profile }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [courses, setCourses] = useState([]);
   const [coursesLoading, setCoursesLoading] = useState(true);
@@ -369,6 +369,7 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, onNavigate,
 
   const closeMenu = () => setMenuOpen(false);
   const login = () => { closeMenu(); onLogin(); };
+  const staffLogin = () => { closeMenu(); onStaffLogin(); };
   const adminLogin = () => { closeMenu(); onAdminLogin(); };
   const openPage = (route) => { closeMenu(); onNavigate(route); };
   return (
@@ -414,7 +415,7 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, onNavigate,
               ) : (
                 <>
                   <button className="school-mobile-portal" onClick={login}>Student Portal</button>
-                  <button className="school-mobile-portal" onClick={login}>Staff Portal</button>
+                  <button className="school-mobile-portal" onClick={staffLogin}>Staff Portal</button>
                   <button className="school-mobile-portal" onClick={adminLogin}>Admin Login</button>
                 </>
               )}
@@ -430,7 +431,7 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, onNavigate,
             ) : (
               <>
                 <button className="school-login-link" onClick={login}>Student Portal</button>
-                <button className="school-login-link" onClick={login}>Staff Portal</button>
+                <button className="school-login-link" onClick={staffLogin}>Staff Portal</button>
                 <button className="school-login-link" onClick={adminLogin}>Admin Login</button>
               </>
             )}
@@ -544,7 +545,7 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, onNavigate,
           </div>
           <div className="school-portal-actions">
             <button className="school-button school-button-primary" onClick={login}>Student Portal <ArrowRight size={16} /></button>
-            <button className="school-button school-button-white" onClick={login}>Staff Portal <ArrowRight size={16} /></button>
+            <button className="school-button school-button-white" onClick={staffLogin}>Staff Portal <ArrowRight size={16} /></button>
             <button className="school-admin-login" onClick={adminLogin}>Admin Login</button>
           </div>
         </section>

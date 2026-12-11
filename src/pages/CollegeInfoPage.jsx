@@ -153,7 +153,7 @@ function CourseCatalogue({ courses, isLoading, error, onNavigate, detailed = fal
   );
 }
 
-export default function CollegeInfoPage({ page, courseId, onNavigate, onLogin, onAdminLogin, onRegister }) {
+export default function CollegeInfoPage({ page, courseId, onNavigate, onLogin, onStudentLogin = onLogin, onStaffLogin = onLogin, onAdminLogin, onRegister }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [courses, setCourses] = useState([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
@@ -202,15 +202,15 @@ export default function CollegeInfoPage({ page, courseId, onNavigate, onLogin, o
               </details>
             ) : <Link key={item.route} route={item.route} onNavigate={onNavigate}>{item.label}</Link>)}
             <div className="school-mobile-actions">
-              <button className="school-mobile-portal" onClick={onLogin}>Student Portal</button>
-              <button className="school-mobile-portal" onClick={onLogin}>Staff Portal</button>
+              <button className="school-mobile-portal" onClick={onStudentLogin}>Student Portal</button>
+              <button className="school-mobile-portal" onClick={onStaffLogin}>Staff Portal</button>
               <button className="school-mobile-portal" onClick={onAdminLogin}>Admin Login</button>
               <Link route="/admissions" onNavigate={onNavigate} className="school-staff-link">Apply Now <ArrowRight size={14} /></Link>
             </div>
           </nav>
           <div className="school-desktop-actions">
-            <button className="school-login-link" onClick={onLogin}>Student Portal</button>
-            <button className="school-login-link" onClick={onLogin}>Staff Portal</button>
+            <button className="school-login-link" onClick={onStudentLogin}>Student Portal</button>
+            <button className="school-login-link" onClick={onStaffLogin}>Staff Portal</button>
             <button className="school-login-link" onClick={onAdminLogin}>Admin Login</button>
             <Link route="/admissions" onNavigate={onNavigate} className="school-staff-link">Apply Now <ArrowRight size={14} /></Link>
           </div>
@@ -343,7 +343,7 @@ export default function CollegeInfoPage({ page, courseId, onNavigate, onLogin, o
           <div><Brand onClick={() => onNavigate("/")} /><p>{school.name} · {school.motto}</p></div>
           <div><strong>College</strong>{navigation.slice(0, 3).map((item) => <Link key={item.route} route={item.route} onNavigate={onNavigate}>{item.label}</Link>)}</div>
           <div><strong>Information</strong>{navigation.slice(3).map((item) => <Link key={item.route} route={item.route} onNavigate={onNavigate}>{item.label}</Link>)}</div>
-          <div><strong>Portals</strong><button onClick={onLogin}>Student Portal</button><button onClick={onLogin}>Staff Portal</button><button onClick={onAdminLogin}>Admin Login</button></div>
+          <div><strong>Portals</strong><button onClick={onStudentLogin}>Student Portal</button><button onClick={onStaffLogin}>Staff Portal</button><button onClick={onAdminLogin}>Admin Login</button></div>
         </div>
         <div className="section-wrap college-info-footer-bottom">© {new Date().getFullYear()} {school.name}<span>Social links to be confirmed by the College.</span><a href="#top"><ArrowLeft size={14} /> Back to top</a></div>
       </footer>

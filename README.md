@@ -20,7 +20,7 @@ npm run dev
 
 Open the Vite URL shown in the terminal (the VS Code task uses `http://localhost:5180/`). Keep the dev server running while using the site.
 
-Create an ignored `.env.local` file in the project root for local Auth:
+Copy `.env.example` to `.env.local` in the project root and replace the placeholders with your Supabase project URL and browser-safe publishable key:
 
 ```dotenv
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
@@ -47,9 +47,9 @@ Vite writes the production site to `dist/`. The build uses relative asset paths 
 5. Keep email confirmation enabled and configure production SMTP before relying on confirmation or reset emails.
 6. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` for local development.
 
-The public form creates student accounts only. The database trigger assigns the student role and pending status; it ignores browser role claims. Only an email-confirmed profile with `account_status = 'active'` and a supported role can enter its matching workspace. Pending accounts go to verification, suspended accounts are denied, and missing/unsupported profiles show an explicit configuration error. After the first admin is provisioned, the Pending approvals page reads and reviews pending profiles through database functions that recheck the administrator role. Lecturer self-registration is intentionally unavailable until a server-verified invitation flow exists. Do not relax RLS to make the client work.
+Student account access is restricted to institution-verified roster entries. Student registration checks the admission number and registered email against an active, non-demo `students` record before Supabase Auth signup. Student Login resolves admission numbers only inside a server-side Supabase Edge Function and returns a session only after Auth, student status, trusted profile role and account status pass. Active roster records without an Auth account can be invited by an authorized administrator from Student Management. See `supabase/STUDENT_AUTH_SETUP.md` for the required migration and Edge Function deployment steps. Demo rows are not real student accounts and are blocked. Do not relax RLS to make the client work.
 
-The role routes are represented with query URLs so direct links and refresh work on GitHub Pages without SPA server rewrites. Examples include `/?page=student/dashboard`, `/?page=lecturer/courses`, and `/?page=admin/reports`. The app also recognizes the corresponding path routes in local Vite development.
+The role routes are represented with query URLs so direct links and refresh work on GitHub Pages without SPA server rewrites. Examples include `/?page=student-login`, `/?page=student/dashboard`, `/?page=lecturer/courses`, and `/?page=admin/reports`. The app also recognizes the corresponding path routes in local Vite development.
 
 If either environment variable or the admin migration is missing, the affected screen shows a configuration message. A successful sign-in confirms only the Supabase identity/profile and workspace access; it does not mean course and assessment features have been implemented. The approval RPCs still need to be applied and exercised against Supabase before the approval workflow can be considered verified.
 

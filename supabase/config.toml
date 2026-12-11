@@ -2,3 +2,12 @@ project_id = "kjxrkflcxvoxpzywftyx"
 
 [functions.admin-password-reset]
 verify_jwt = true
+
+[functions.admin-provision-student]
+verify_jwt = true
+
+[functions.student-login]
+verify_jwt = false
+
+[functions.student-registration-check]
+verify_jwt = false
