@@ -149,23 +149,25 @@ export function AdminStudentsPage() {
     }
     setIsLoading(true);
     setError("");
-    const { data, error: rpcError } = await supabase.rpc("admin_list_students", {
-      p_search: query.trim() || null,
-      p_status: status || null,
-      p_department: department || null,
-      p_course: courseFilter || null,
-      p_page_size: pageSize,
-      p_page_offset: page * pageSize,
-    });
-    if (rpcError) {
+    try {
+      const { data, error: rpcError } = await supabase.rpc("admin_list_students", {
+        p_search: query.trim() || null,
+        p_status: status || null,
+        p_department: department || null,
+        p_course: courseFilter || null,
+        p_page_size: pageSize,
+        p_page_offset: page * pageSize,
+      });
+      if (rpcError) throw rpcError;
+      setRows(data ?? []);
+      setTotal(Number(data?.[0]?.total_count ?? 0));
+    } catch {
       setRows([]);
       setTotal(0);
       setError("Student records could not be loaded. Apply the student and lecturer management migration and confirm administrator access.");
-    } else {
-      setRows(data ?? []);
-      setTotal(Number(data?.[0]?.total_count ?? 0));
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -190,36 +192,43 @@ export function AdminStudentsPage() {
     setSaving(true);
     setError("");
     setNotice("");
-    const { error: rpcError } = await supabase.rpc("admin_save_student", {
-      p_student_id: editor.student_id ?? null,
-      p_admission_number: editor.admission_number,
-      p_first_name: editor.first_name,
-      p_last_name: editor.last_name,
-      p_email: editor.email,
-      p_phone: editor.phone,
-      p_gender: editor.gender,
-      p_course_enrolled: editor.course_enrolled,
-      p_department: editor.department,
-      p_academic_year: editor.academic_year,
-      p_registration_date: editor.registration_date,
-      p_student_status: editor.student_status,
-    });
-    if (rpcError) setError(`Student record could not be saved: ${rpcError.message}`);
-    else {
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+      const { error: rpcError } = await supabase.rpc("admin_save_student", {
+        p_student_id: editor.student_id ?? null,
+        p_admission_number: editor.admission_number,
+        p_first_name: editor.first_name,
+        p_last_name: editor.last_name,
+        p_email: editor.email,
+        p_phone: editor.phone,
+        p_gender: editor.gender,
+        p_course_enrolled: editor.course_enrolled,
+        p_department: editor.department,
+        p_academic_year: editor.academic_year,
+        p_registration_date: editor.registration_date,
+        p_student_status: editor.student_status,
+      });
+      if (rpcError) throw rpcError;
       setEditor(null);
       setNotice("Student record saved to Supabase.");
       await load();
+    } catch (saveError) {
+      setError(`Student record could not be saved: ${saveError?.message || "request failed"}`);
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const deleteStudent = async (row) => {
     if (!window.confirm(`Delete ${row.first_name} ${row.last_name} (${row.admission_number})? This removes the database record.`)) return;
-    const { error: rpcError } = await supabase.rpc("admin_delete_student", { p_student_id: row.student_id });
-    if (rpcError) setError(`Student record could not be deleted: ${rpcError.message}`);
-    else {
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+      const { error: rpcError } = await supabase.rpc("admin_delete_student", { p_student_id: row.student_id });
+      if (rpcError) throw rpcError;
       setNotice("Student record deleted from Supabase.");
       await load();
+    } catch (deleteError) {
+      setError(`Student record could not be deleted: ${deleteError?.message || "request failed"}`);
     }
   };
 
@@ -342,22 +351,43 @@ export function AdminCoursesPage() {
   const reviewCourse = async (row, approved) => {
     const action = approved ? "approve" : "reject";
     if (!window.confirm(`${action === "approve" ? "Approve" : "Reject"} ${row.name} from ${row.source_institution}? ${approved ? "It will remain unpublished until you publish it." : "It will be hidden from the public catalogue."}`)) return;
-    const { error } = await supabase.rpc("admin_review_course", { p_course_id: row.course_id, p_approved: approved });
-    if (error) state.setError(`Course could not be ${action}d. Confirm the latest course management migration is applied.`);
-    else { setNotice(`Course ${action}d. ${approved ? "It is still unpublished." : "It is now hidden."}`); await state.load(); await counts.load(); }
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+      const { error } = await supabase.rpc("admin_review_course", { p_course_id: row.course_id, p_approved: approved });
+      if (error) throw error;
+      setNotice(`Course ${action}d. ${approved ? "It is still unpublished." : "It is now hidden."}`);
+      await state.load();
+      await counts.load();
+    } catch {
+      state.setError(`Course could not be ${action}d. Confirm the latest course management migration is applied and try again.`);
+    }
   };
 
   const togglePublication = async (row) => {
-    const { error } = await supabase.rpc("admin_set_course_published", { p_course_id: row.course_id, p_published: !row.published });
-    if (error) state.setError("Publication status could not be changed. Only an approved course can be published.");
-    else { setNotice(row.published ? "Course unpublished." : "Approved course published."); await state.load(); await counts.load(); }
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+      const { error } = await supabase.rpc("admin_set_course_published", { p_course_id: row.course_id, p_published: !row.published });
+      if (error) throw error;
+      setNotice(row.published ? "Course unpublished." : "Approved course published.");
+      await state.load();
+      await counts.load();
+    } catch {
+      state.setError("Publication status could not be changed. Only an approved course can be published; check the connection and try again.");
+    }
   };
 
   const deleteCourse = async (row) => {
     if (!window.confirm(`Permanently delete ${row.name} (${row.course_code || "no code"}) from the course catalogue?`)) return;
-    const { error } = await supabase.rpc("admin_delete_course", { p_course_id: row.course_id });
-    if (error) state.setError("Course could not be deleted.");
-    else { setNotice("Course deleted from Supabase."); await state.load(); await counts.load(); }
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+      const { error } = await supabase.rpc("admin_delete_course", { p_course_id: row.course_id });
+      if (error) throw error;
+      setNotice("Course deleted from Supabase.");
+      await state.load();
+      await counts.load();
+    } catch {
+      state.setError("Course could not be deleted. Check the connection and administrator access, then try again.");
+    }
   };
 
   const exportCourses = () => {

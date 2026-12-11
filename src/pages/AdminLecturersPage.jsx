@@ -49,22 +49,24 @@ export default function AdminLecturersPage() {
     }
     setIsLoading(true);
     setError("");
-    const { data, error: rpcError } = await supabase.rpc("admin_list_lecturers", {
-      p_search: search.trim() || null,
-      p_status: status || null,
-      p_department: department || null,
-      p_page_size: pageSize,
-      p_page_offset: page * pageSize,
-    });
-    if (rpcError) {
+    try {
+      const { data, error: rpcError } = await supabase.rpc("admin_list_lecturers", {
+        p_search: search.trim() || null,
+        p_status: status || null,
+        p_department: department || null,
+        p_page_size: pageSize,
+        p_page_offset: page * pageSize,
+      });
+      if (rpcError) throw rpcError;
+      setLecturers(data ?? []);
+      setTotal(Number(data?.[0]?.total_count ?? 0));
+    } catch {
       setLecturers([]);
       setTotal(0);
       setError("Lecturer records could not be loaded. Apply the student and lecturer management migration and confirm administrator access.");
-    } else {
-      setLecturers(data ?? []);
-      setTotal(Number(data?.[0]?.total_count ?? 0));
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -92,36 +94,42 @@ export default function AdminLecturersPage() {
     setSaving(true);
     setError("");
     setNotice("");
-    const { error: rpcError } = await supabase.rpc("admin_save_lecturer", {
-      p_lecturer_record_id: editor.lecturer_record_id ?? null,
-      p_lecturer_id: editor.lecturer_id,
-      p_first_name: editor.first_name,
-      p_last_name: editor.last_name,
-      p_email: editor.email,
-      p_phone: editor.phone,
-      p_department: editor.department,
-      p_subject_specialization: editor.subject_specialization,
-      p_employment_status: editor.employment_status,
-      p_date_employed: editor.date_employed,
-    });
-    if (rpcError) setError(`Lecturer record could not be saved: ${rpcError.message}`);
-    else {
+    try {
+      const { error: rpcError } = await supabase.rpc("admin_save_lecturer", {
+        p_lecturer_record_id: editor.lecturer_record_id ?? null,
+        p_lecturer_id: editor.lecturer_id,
+        p_first_name: editor.first_name,
+        p_last_name: editor.last_name,
+        p_email: editor.email,
+        p_phone: editor.phone,
+        p_department: editor.department,
+        p_subject_specialization: editor.subject_specialization,
+        p_employment_status: editor.employment_status,
+        p_date_employed: editor.date_employed,
+      });
+      if (rpcError) throw rpcError;
       setEditor(null);
       setNotice("Lecturer record saved to Supabase.");
       await loadLecturers();
+    } catch (saveError) {
+      setError(`Lecturer record could not be saved: ${saveError?.message || "request failed"}`);
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const deleteLecturer = async (row) => {
     if (!window.confirm(`Delete ${row.first_name} ${row.last_name} (${row.lecturer_id})? This removes the database record.`)) return;
-    const { error: rpcError } = await supabase.rpc("admin_delete_lecturer", {
-      p_lecturer_record_id: row.lecturer_record_id,
-    });
-    if (rpcError) setError(`Lecturer record could not be deleted: ${rpcError.message}`);
-    else {
+    try {
+      if (!supabase) throw new Error("Supabase is not configured.");
+      const { error: rpcError } = await supabase.rpc("admin_delete_lecturer", {
+        p_lecturer_record_id: row.lecturer_record_id,
+      });
+      if (rpcError) throw rpcError;
       setNotice("Lecturer record deleted from Supabase.");
       await loadLecturers();
+    } catch (deleteError) {
+      setError(`Lecturer record could not be deleted: ${deleteError?.message || "request failed"}`);
     }
   };
 

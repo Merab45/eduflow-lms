@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Brand, collegePhotos, PhotoCredits } from "./HomePage.jsx";
 import { supabase } from "../lib/supabase.js";
+import { loadPublishedCourses } from "../lib/courseCatalogue.js";
 import { school } from "../config/school.js";
 
 const navigation = [
@@ -165,11 +166,7 @@ export default function CollegeInfoPage({ page, courseId, onNavigate, onLogin, o
     if (!supabase || !["/academics", "/admissions", "/course"].includes(page)) return;
     let active = true;
     setCoursesLoading(true);
-    supabase.from("courses")
-      .select("id, name, course_code, department, level, duration, entry_requirements, description, examining_body, study_mode, intake")
-      .eq("published", true)
-      .eq("verification_status", "approved")
-      .order("name", { ascending: true })
+    loadPublishedCourses(supabase)
       .then(({ data, error }) => {
         if (!active) return;
         if (error) setCoursesError(true);

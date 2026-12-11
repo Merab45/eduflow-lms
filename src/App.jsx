@@ -347,9 +347,15 @@ function PasswordResetPage({ onUpdatePassword, onBackToLogin }) {
 }
 
 /** Shared top navigation for authenticated role workspaces. */
-function Topbar({ role, profile, onMenu, onExit }) {
+function Topbar({ role, profile, onMenu, onExit, onNavigate }) {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const profileName = profile?.full_name?.trim() || role.label;
+  const searchResults = role.items.filter(([label]) =>
+    label.toLowerCase().includes(searchTerm.trim().toLowerCase()),
+  );
 
   return (
     <header className="topbar">
@@ -369,13 +375,73 @@ function Topbar({ role, profile, onMenu, onExit }) {
         <span className="preview-pill">
           <ShieldCheck size={13} /> Signed in
         </span>
-        <button className="icon-button" aria-label="Search">
-          <Search size={18} />
-        </button>
-        <button className="icon-button notification" aria-label="Notifications">
-          <Bell size={18} />
-          <i />
-        </button>
+        <div className="topbar-popover-wrap">
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Search workspace sections"
+            aria-expanded={searchOpen}
+            onClick={() => {
+              setSearchOpen((open) => !open);
+              setNotificationsOpen(false);
+            }}
+          >
+            <Search size={18} />
+          </button>
+          {searchOpen && (
+            <div className="topbar-popover workspace-search-popover">
+              <label>
+                Search workspace
+                <input
+                  autoFocus
+                  type="search"
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder={`Search ${role.label.toLowerCase()} sections`}
+                />
+              </label>
+              {searchTerm.trim() && (
+                <div className="workspace-search-results" role="listbox" aria-label="Matching workspace sections">
+                  {searchResults.length ? searchResults.map(([label, Icon, destination]) => (
+                    <button
+                      key={destination}
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      onClick={() => {
+                        onNavigate(destination);
+                        setSearchOpen(false);
+                        setSearchTerm("");
+                      }}
+                    >
+                      <Icon size={15} /> {label}
+                    </button>
+                  )) : <p>No matching workspace sections.</p>}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="topbar-popover-wrap">
+          <button
+            className="icon-button notification"
+            type="button"
+            aria-label="Notifications"
+            aria-expanded={notificationsOpen}
+            onClick={() => {
+              setNotificationsOpen((open) => !open);
+              setSearchOpen(false);
+            }}
+          >
+            <Bell size={18} />
+          </button>
+          {notificationsOpen && (
+            <div className="topbar-popover notification-popover" role="status">
+              <strong>Notifications</strong>
+              <p>There are no notifications. Alerts will appear here when notification services are connected.</p>
+            </div>
+          )}
+        </div>
         <span className="top-divider" />
         <div className="profile-menu-wrap">
           <button
@@ -514,6 +580,7 @@ function DashboardLayout({ roleKey, path, profile, children, onExit, onNavigate 
           profile={profile}
           onMenu={() => setMobileOpen(true)}
           onExit={onExit}
+          onNavigate={onNavigate}
         />
         <div className="workspace">
           <div className="workspace-head">

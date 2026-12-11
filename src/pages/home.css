@@ -90,12 +90,12 @@
 
 .school-hero { position: relative; height: clamp(500px, 61svh, 700px); min-height: 500px; overflow: hidden; isolation: isolate; background: #062b65; }
 .hero-slideshow { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: linear-gradient(135deg, #062b65, #0757c8); }
-.hero-slide { position: absolute; z-index: 0; inset: 0; margin: 0; opacity: 0; transition: opacity .8s ease; }
-.hero-slide-active { z-index: 1; opacity: 1; }
+.hero-carousel-track { position: absolute; inset: 0; display: flex; width: max-content; transition: transform .8s ease-in-out; will-change: transform; }
+.hero-photo-group { display: flex; flex: 0 0 auto; width: max-content; height: 100%; }
+.hero-slide { width: 100vw; height: 100%; flex: 0 0 100vw; margin: 0; overflow: hidden; }
 .hero-slide img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center 42%; }
+.hero-photo-group[aria-hidden="true"] { pointer-events: none; }
 .hero-slideshow::after { position: absolute; z-index: 2; inset: 0; content: ""; pointer-events: none; background: linear-gradient(90deg, #041a39e8 0%, #062b65bd 42%, #062b6561 75%, #062b6530 100%); }
-.hero-slide-count { position: absolute; z-index: 3; right: max(32px, calc((100% - 1320px) / 2)); bottom: 30px; display: flex; align-items: center; gap: 10px; color: #fff; font: 700 10px "Manrope", sans-serif; letter-spacing: .1em; }
-.hero-slide-count i { width: 40px; height: 1px; background: #ffffff9c; }
 .school-hero-copy { position: absolute; z-index: 3; bottom: 34px; left: max(32px, calc((100% - 1160px) / 2)); width: min(770px, calc(100% - 64px)); padding: 24px 28px 23px; border-left: 3px solid var(--school-gold); background: linear-gradient(90deg, #061e43ed, #061e43c9 76%, #061e4300); text-align: left; }
 .school-hero-kicker { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 12px; color: #d9e8fa; font-size: 10px; font-weight: 800; letter-spacing: .17em; }
 .school-hero-kicker > span { width: 7px; height: 7px; border-radius: 50%; background: var(--school-gold); box-shadow: 0 0 0 4px #c89c4220; }
@@ -510,12 +510,10 @@
   .school-map-placeholder { min-height: 140px; }
   .school-footer-contact { grid-column: 1 / -1; }
   .school-footer-bottom { align-items: flex-start; }
-  .hero-slide-count { right: 18px; bottom: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-ready main > section:not(.school-hero) { opacity: 1; transform: none; transition: none; }
-  .hero-slide { transition-duration: .01ms; }
 }
 
 /* College-wide dark blue visual system and dedicated information pages. */
@@ -741,10 +739,6 @@
   .school-nav-wrap { min-height: 66px; width: calc(100% - 32px); }
   .school-brand { min-width: 0; }
   .school-hero { height: max(560px, calc(100svh - 98px)); min-height: 560px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .school-hero .hero-slide { transition: none; }
 }
 
 /* Keep the desktop navigation visually even and switch to the mobile menu

@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../lib/supabase.js";
+import { loadPublishedCourses } from "../lib/courseCatalogue.js";
 import { school } from "../config/school.js";
 import "./home.css";
 
@@ -235,9 +236,10 @@ function HeroSlideshow() {
       return image;
     });
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) {
-      return () => preloadedImages.forEach((image) => { image.src = ""; });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return () => {
+        preloadedImages.forEach((image) => { image.src = ""; });
+      };
     }
 
     const intervalId = window.setInterval(() => {
@@ -250,19 +252,15 @@ function HeroSlideshow() {
     };
   }, []);
 
-  return (
-    <div className="hero-slideshow" role="region" aria-label="Lakeview Crest College photo slideshow" aria-live="off">
-      {collegePhotos.map((photo, index) => (
-        <figure
-          className={`hero-slide${index === activeIndex ? " hero-slide-active" : ""}`}
-          key={photo.title}
-          aria-hidden={index !== activeIndex}
-        >
+  const renderPhotoSequence = (isDuplicate = false) => (
+    <div className="hero-photo-group" aria-hidden={isDuplicate ? "true" : undefined}>
+      {[...collegePhotos].reverse().map((photo, index) => (
+        <figure className="hero-slide" key={`${isDuplicate ? "copy-" : ""}${photo.title}`}>
           <img
             src={photo.image}
-            alt={photo.alt}
+            alt={isDuplicate ? "" : photo.alt}
             loading="eager"
-            fetchPriority={index === activeIndex ? "high" : "auto"}
+            fetchPriority={!isDuplicate && index === 0 ? "high" : "auto"}
             decoding="async"
             onError={(event) => {
               if (event.currentTarget.src !== photoFallback) {
@@ -272,10 +270,20 @@ function HeroSlideshow() {
           />
         </figure>
       ))}
-      <div className="hero-slide-count" aria-hidden="true">
-        <span>{String(activeIndex + 1).padStart(2, "0")}</span>
-        <i />
-        <span>{String(collegePhotos.length).padStart(2, "0")}</span>
+    </div>
+  );
+
+  return (
+    <div className="hero-slideshow" role="region" aria-label="Continuous photographs of Kenyan college learning">
+      <div
+        className="hero-carousel-track"
+        style={{
+          transform: `translateX(${(activeIndex - collegePhotos.length) * 100}vw)`,
+          transition: activeIndex === 0 ? "none" : undefined,
+        }}
+      >
+        {renderPhotoSequence()}
+        {renderPhotoSequence(true)}
       </div>
     </div>
   );
@@ -323,12 +331,7 @@ export default function HomePage({ onLogin, onAdminLogin, onSignOut, onNavigate,
         return;
       }
       try {
-        const { data, error } = await supabase
-          .from("courses")
-          .select("id, name, course_code, department, level, duration, entry_requirements, description")
-          .eq("published", true)
-          .eq("verification_status", "approved")
-          .order("name", { ascending: true });
+        const { data, error } = await loadPublishedCourses(supabase);
         if (error) throw error;
         if (isMounted) setCourses(data ?? []);
       } catch {

@@ -1422,6 +1422,17 @@ td {
   border-radius: 50%;
   background: #e4a148;
 }
+.topbar-popover-wrap { position: relative; }
+.topbar-popover { position: absolute; z-index: 35; top: calc(100% + 12px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 14px; display: grid; gap: 10px; border: 1px solid #e3eaf3; border-radius: 11px; color: #30425d; background: #fff; box-shadow: 0 14px 36px #102b501f; }
+.topbar-popover label { display: grid; gap: 7px; color: #566984; font-size: 11px; font-weight: 700; }
+.topbar-popover input { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #dce5f0; border-radius: 7px; color: #263750; background: #fff; font: 500 12px "DM Sans", sans-serif; }
+.topbar-popover input:focus { outline: 2px solid #0757c82b; border-color: #0757c8; }
+.workspace-search-results { display: grid; gap: 3px; }
+.workspace-search-results button { min-height: 34px; padding: 7px 8px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 6px; color: #344965; background: #fff; font: 600 11px "DM Sans", sans-serif; text-align: left; cursor: pointer; }
+.workspace-search-results button:hover { color: #0757c8; background: #f0f6ff; }
+.workspace-search-results p,
+.notification-popover p { margin: 0; color: #667991; font-size: 11px; line-height: 1.55; }
+.notification-popover strong { color: #263750; font-size: 12px; }
 .top-divider {
   width: 1px;
   height: 24px;
