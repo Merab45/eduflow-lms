@@ -143,7 +143,7 @@ export default function AdminLecturersPage() {
         <div>
           <span className="eyebrow-label"><GraduationCap size={14} /> STAFF DIRECTORY</span>
           <h1>Lecturers</h1>
-          <p>Manage persistent lecturer records stored in the EduFlow Supabase database.</p>
+          <p>Manage persistent teacher and staff records for the school.</p>
         </div>
         <Button variant="quiet" onClick={loadLecturers} disabled={isLoading}>
           <RefreshCw size={15} className={isLoading ? "auth-spinner" : ""} /> Refresh
@@ -152,7 +152,7 @@ export default function AdminLecturersPage() {
 
       {error && <div className="form-notice admin-notice" role="alert"><CircleAlert size={16} /> {error}</div>}
       {notice && <div className="form-notice admin-success-notice" role="status">{notice}</div>}
-      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace reserved .invalid contacts with institution verified details before operational use.</div>
+      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace reserved .invalid contacts with school verified details before operational use.</div>
 
       <Card className="approval-list-card">
         <div className="approval-list-header">

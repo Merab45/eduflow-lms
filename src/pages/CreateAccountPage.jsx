@@ -17,6 +17,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Brand } from "../components/ui.jsx";
+import { school } from "../config/school.js";
 import "./create-account.css";
 
 const initialValues = {
@@ -46,7 +47,7 @@ function validateRegistration(values) {
   }
 
   if (!values.email.trim()) {
-    errors.email = "Enter your institution email address.";
+    errors.email = "Enter your school email address.";
   } else if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) {
     errors.email = "Enter an email address in a valid format.";
   }
@@ -124,16 +125,16 @@ function RegistrationField({
 
 function RegistrationArtwork() {
   return (
-    <aside className="register-art-panel" aria-label="EduFlow learning tools">
+    <aside className="register-art-panel" aria-label={`${school.name} learning tools`}>
       <div className="register-art-glow register-art-glow-one" />
       <div className="register-art-glow register-art-glow-two" />
       <div className="register-art-copy">
         <span className="register-art-kicker">
-          <Sparkles size={14} /> YOUR DIGITAL CAMPUS
+          <Sparkles size={14} /> {school.name.toUpperCase()}
         </span>
         <h2>Learning that moves with you.</h2>
         <p>
-          Keep your courses, coursework and progress connected in one place.
+          Keep your school learning, coursework and progress connected in one place.
         </p>
       </div>
 
@@ -166,7 +167,7 @@ function RegistrationArtwork() {
       </div>
 
       <div className="register-art-note">
-        <ShieldCheck size={16} /> Designed for colleges and TVET institutions
+        <ShieldCheck size={16} /> For {school.name} students and staff
       </div>
       <span className="register-pattern register-pattern-one" />
       <span className="register-pattern register-pattern-two" />
@@ -219,7 +220,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
         setNotice(result.error);
       } else if (result?.needsEmailConfirmation) {
         setNotice(
-          "If registration can be completed for that address, check your institution email for a confirmation link before signing in.",
+          `If registration can be completed for that address, check your email for a confirmation link before signing in to ${school.name}.`,
         );
       }
     } catch {
@@ -257,10 +258,9 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
               <GraduationCap size={19} />
             </span>
             <span className="register-step-label">JOIN YOUR DIGITAL CAMPUS</span>
-            <h1 id="register-title">Create Your EduFlow Account</h1>
+            <h1 id="register-title">Create Your {school.shortName} Account</h1>
             <p>
-              Join your institution&apos;s digital learning platform and access
-              your courses, assignments and academic resources.
+              Join {school.name}&apos;s digital learning portal and access your courses, assignments and school resources.
             </p>
           </div>
 
@@ -323,7 +323,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
                 value={values.email}
                 onChange={updateField}
                 error={errors.email}
-                placeholder="you@college.ac.ke"
+                placeholder="name@school.ac.ke"
                 autoComplete="email"
               />
               <RegistrationField
@@ -343,9 +343,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
                 <div className="register-role-note">
                   <ShieldCheck size={16} />
                   <span>
-                    Lecturer self-registration is not available yet. Request
-                    an approved account from your institution. Administrator
-                    accounts cannot be created here.
+                    Teacher and staff accounts require school approval. Contact the school administrator for an invitation. Administrator accounts cannot be created here.
                   </span>
                 </div>
               )}
@@ -447,7 +445,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
                   aria-describedby={errors.termsAccepted ? "terms-error" : undefined}
                 />
                 <span>
-                  I accept the <b>terms and conditions</b> for using EduFlow LMS.
+                  I accept the <b>terms and conditions</b> for using the {school.name} portal.
                 </span>
               </label>
               {errors.termsAccepted && (
@@ -492,7 +490,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
 
           <div className="register-security-note">
             <ShieldCheck size={15} />
-            <span>Passwords are handled by Supabase Auth. Lecturer access requires institution approval.</span>
+            <span>Passwords are handled by Supabase Auth. Staff access requires school approval.</span>
           </div>
         </section>
 

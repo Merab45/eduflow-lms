@@ -229,9 +229,9 @@ export function AdminStudentsPage() {
 
   return (
     <section className="admin-page-content">
-      <PageHeading icon={GraduationCap} label="STUDENT DIRECTORY" title="Students" description="Manage persistent student records stored in the EduFlow Supabase database." onRefresh={load} isLoading={isLoading} />
+      <PageHeading icon={GraduationCap} label="STUDENT DIRECTORY" title="Students" description="Manage persistent student records for the school." onRefresh={load} isLoading={isLoading} />
       <AdminNotice error={error} notice={notice} />
-      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace the reserved .invalid contacts with institution verified details before operational use.</div>
+      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace the reserved .invalid contacts with school verified details before operational use.</div>
       <Card className="approval-list-card">
         <div className="approval-list-header">
           <div><h2><UsersRound size={17} /> Student records</h2><p>{isLoading ? "Loading student records…" : `${total} student${total === 1 ? "" : "s"} in the filtered results`}</p></div>
@@ -330,7 +330,7 @@ export function AdminCoursesPage() {
       <Card className="approval-list-card">
         <div className="approval-list-header"><div><h2><BookOpen size={17} /> Course records</h2><p>{state.isLoading ? "Loading courses…" : `${visible.length} course${visible.length === 1 ? "" : "s"} shown`}</p></div><div className="admin-page-actions"><SearchBox value={search} onChange={setSearch} placeholder="Search courses" /><Button onClick={() => setCourse({ ...blankCourse })}><Plus size={16} /> Add course</Button></div></div>
         {course && <form className="admin-edit-form" onSubmit={saveCourse}>
-          <div className="admin-form-heading"><div><b>{course.id ? "Edit course" : "Add a course"}</b><small>Only publish institution-verified programme details.</small></div><button type="button" className="icon-button" aria-label="Close course form" onClick={() => setCourse(null)}><X size={16} /></button></div>
+          <div className="admin-form-heading"><div><b>{course.id ? "Edit course" : "Add a course"}</b><small>Only publish school-verified programme details.</small></div><button type="button" className="icon-button" aria-label="Close course form" onClick={() => setCourse(null)}><X size={16} /></button></div>
           <div className="admin-form-grid">
             <label>Course name<input required maxLength="180" value={course.name} onChange={(e) => setCourse({ ...course, name: e.target.value })} /></label>
             <label>Course code<input maxLength="80" value={course.course_code} onChange={(e) => setCourse({ ...course, course_code: e.target.value })} /></label>
@@ -345,7 +345,7 @@ export function AdminCoursesPage() {
         </form>}
         <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Course</th><th>Department</th><th>Level</th><th>Duration</th><th>Visibility</th><th /></tr></thead><tbody>
           {visible.map((row) => <tr key={row.course_id}><td><span className="approval-applicant-name">{row.name}</span><span className="approval-email">{row.course_code || "No course code"}</span></td><td>{row.department}</td><td>{row.level}</td><td>{row.duration || "—"}</td><td><span className={`account-status-pill ${row.published ? "active" : "pending"}`}>{row.published ? "Published" : "Draft"}</span></td><td><button className="table-text-action" onClick={() => setCourse({ ...row, id: row.course_id })}>Edit</button></td></tr>)}
-          {!state.isLoading && !visible.length && <tr><td className="approval-empty-cell" colSpan="6">{state.error ? "Course records are unavailable until the catalogue management migration is applied." : rows.length ? "No courses match this search." : "No course records yet. Add institution-verified details to start the catalogue."}</td></tr>}
+          {!state.isLoading && !visible.length && <tr><td className="approval-empty-cell" colSpan="6">{state.error ? "Course records are unavailable until the catalogue management migration is applied." : rows.length ? "No courses match this search." : "No course records yet. Add school-verified details to start the catalogue."}</td></tr>}
         </tbody></table></div>
       </Card>
     </section>
@@ -386,13 +386,13 @@ export function AdminDepartmentsPage() {
 
   return (
     <section className="admin-page-content">
-      <PageHeading icon={Building2} label="ACADEMIC STRUCTURE" title="Departments" description="Maintain the institution department directory used to organise its course catalogue." onRefresh={state.load} isLoading={state.isLoading} />
+      <PageHeading icon={Building2} label="ACADEMIC STRUCTURE" title="Departments" description="Maintain the school department directory used to organise its course catalogue." onRefresh={state.load} isLoading={state.isLoading} />
       <AdminNotice error={state.error} notice={notice} />
       <div className="admin-departments-layout">
         <Card className="approval-list-card"><div className="approval-list-header"><div><h2><Building2 size={17} /> Department directory</h2><p>{state.isLoading ? "Loading departments…" : `${(state.data ?? []).length} department${(state.data ?? []).length === 1 ? "" : "s"}`}</p></div></div>
           <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Department</th><th>Code</th><th>Added</th></tr></thead><tbody>{(state.data ?? []).map((row) => <tr key={row.department_id}><td>{row.name}</td><td>{row.code || "—"}</td><td>{dateLabel(row.created_at)}</td></tr>)}{!state.isLoading && !(state.data ?? []).length && <tr><td className="approval-empty-cell" colSpan="3">{state.error ? "Department records are unavailable." : "No departments added yet."}</td></tr>}</tbody></table></div>
         </Card>
-        <Card className="admin-add-card"><span className="quick-access-icon"><Plus size={18} /></span><h2>Add a department</h2><p>Use the official name and optional short code from your institution.</p><form className="admin-add-form" onSubmit={addDepartment}><label>Department name<input required maxLength="120" value={name} onChange={(e) => setName(e.target.value)} /></label><label>Department code<input maxLength="24" value={code} onChange={(e) => setCode(e.target.value)} /></label><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : <Plus size={16} />} Add department</Button></form></Card>
+        <Card className="admin-add-card"><span className="quick-access-icon"><Plus size={18} /></span><h2>Add a department</h2><p>Use the school’s official name and optional short code.</p><form className="admin-add-form" onSubmit={addDepartment}><label>Department name<input required maxLength="120" value={name} onChange={(e) => setName(e.target.value)} /></label><label>Department code<input maxLength="24" value={code} onChange={(e) => setCode(e.target.value)} /></label><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : <Plus size={16} />} Add department</Button></form></Card>
       </div>
     </section>
   );
@@ -411,7 +411,7 @@ export function AdminReportsPage() {
   ];
   return (
     <section className="admin-page-content">
-      <PageHeading icon={FileBarChart} label="INSTITUTION REPORTS" title="Reports" description="Live account and approval totals available from connected EduFlow records." onRefresh={state.load} isLoading={state.isLoading} />
+      <PageHeading icon={FileBarChart} label="SCHOOL REPORTS" title="Reports" description="Live account and approval totals available from the school records." onRefresh={state.load} isLoading={state.isLoading} />
       <AdminNotice error={state.error} />
       <div className="metric-grid admin-report-grid">{metrics.map(([label, value]) => <Card className="metric-card admin-report-metric" key={label}><span className="placeholder-value">{state.isLoading ? "…" : value ?? "—"}</span><b>{label}</b><small>Live count from the Supabase administration overview.</small></Card>)}</div>
       <Card className="approval-list-card admin-report-note"><h2>Report coverage</h2><p>Current reports cover active student and lecturer profiles and pending approvals. Course reporting, attendance, exams, assignments, and academic results will appear when those data sources are connected.</p></Card>

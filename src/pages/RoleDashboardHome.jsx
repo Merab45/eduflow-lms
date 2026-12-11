@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Card } from "../components/ui.jsx";
 import { roleMeta } from "../config/roles.js";
+import { school } from "../config/school.js";
 
 function EmptyPanel({ title, message, icon: Icon = BookOpen }) {
   return (
@@ -44,7 +45,7 @@ function Welcome({ roleKey, profile }) {
           <Icon size={14} /> {role.label.toUpperCase()} WORKSPACE
         </span>
         <h1>Welcome back, {name}</h1>
-        <p>{role.subtitle}. Your workspace is ready for institution data.</p>
+        <p>{role.subtitle}. Your {school.shortName} workspace is ready.</p>
         {profile?.admission_number && roleKey === "student" && (
           <p className="identity-line">Admission number: {profile.admission_number}</p>
         )}
@@ -68,7 +69,7 @@ function StudentHome({ profile }) {
       <div className="dashboard-section-heading">
         <div>
           <h2>Your learning</h2>
-          <p>Course and academic activity will appear here when your institution connects its LMS records.</p>
+          <p>Course and academic activity will appear here when the school catalogue is connected.</p>
         </div>
         <span className="not-live-badge"><span /> WAITING FOR DATA</span>
       </div>
@@ -93,7 +94,7 @@ function LecturerHome({ profile }) {
       <div className="dashboard-section-heading">
         <div>
           <h2>Teaching overview</h2>
-          <p>Teaching assignments and student activity will appear after institution data is connected.</p>
+          <p>Teaching assignments and student activity will appear after school records are connected.</p>
         </div>
         <span className="not-live-badge"><span /> WAITING FOR DATA</span>
       </div>

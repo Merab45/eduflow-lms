@@ -50,7 +50,7 @@ export const roleMeta = {
   administrator: {
     label: "Administrator",
     icon: ShieldCheck,
-    subtitle: "Institution overview",
+    subtitle: "School overview",
     items: [
       ["Overview", LayoutDashboard, "/admin/dashboard"],
       ["Approvals", UserCheck, "/admin/approvals"],

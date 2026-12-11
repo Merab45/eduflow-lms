@@ -148,7 +148,7 @@ export default function AdminApprovalsPage() {
         <div>
           <span className="eyebrow-label"><UserRoundCheck size={14} /> ACCOUNT ACCESS</span>
           <h1>Pending approvals</h1>
-          <p>Verify institution membership before activating student or lecturer accounts.</p>
+          <p>Verify school membership before activating student or staff accounts.</p>
         </div>
         <Button variant="quiet" onClick={loadAccounts} disabled={isLoading || Boolean(processingId)}>
           <RefreshCw size={15} className={isLoading ? "auth-spinner" : ""} /> Refresh

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Brand, Button, Card, TextField } from "./components/ui.jsx";
 import { roleMeta } from "./config/roles.js";
+import { school } from "./config/school.js";
 import AdministratorDashboard from "./layouts/AdministratorDashboard.jsx";
 import LecturerDashboard from "./layouts/LecturerDashboard.jsx";
 import StudentDashboard from "./layouts/StudentDashboard.jsx";
@@ -84,7 +85,7 @@ function LoginPage({
     try {
       const error = await onResetPassword(email.trim());
       setNotice(
-        error || "If that address has an EduFlow account, password reset instructions are on the way.",
+        error || `If that address has a ${school.name} account, password reset instructions are on the way.`,
       );
     } catch {
       setNotice("We could not reach the authentication service. Try again.");
@@ -132,21 +133,20 @@ function LoginPage({
           <Brand inverse />
           <div className="showcase-copy">
             <span className="kicker">
-              <Sparkles size={14} /> LEARNING, REIMAGINED
+              <Sparkles size={14} /> {school.name.toUpperCase()}
             </span>
             <h1>
-              Make room for
+              {school.motto.split(",")[0]}
               <br />
-              what’s <em>next.</em>
+              {school.motto.split(",")[1]?.trim() || "Every learner can lead."}
             </h1>
             <p>
-              A connected learning space for students, lecturers and
-              institutions across Kenya.
+              A welcoming school community where learners grow, explore and prepare for what comes next.
             </p>
           </div>
           <div className="showcase-foot">
-            <span>BUILT FOR COLLEGES &amp; TVET</span>
-            <span>NAIROBI · KENYA</span>
+            <span>LEARNING TODAY, LEADING TOMORROW</span>
+            <span>OFFICIAL SCHOOL WEBSITE</span>
           </div>
         </div>
       </section>
@@ -164,8 +164,8 @@ function LoginPage({
               <h2>{isAdministratorLogin ? "Administrator sign in" : "Welcome back"}</h2>
               <p>
                 {isAdministratorLogin
-                  ? "Use your authorized institution administrator account."
-                  : "Sign in to your EduFlow account"}
+                  ? `Use your authorized ${school.name} administrator account.`
+                  : `Sign in to your ${school.name} account`}
               </p>
             </div>
           </div>
@@ -181,7 +181,7 @@ function LoginPage({
               label="Email address"
               icon={Mail}
               type="email"
-              placeholder="you@college.ac.ke"
+              placeholder="Your school email address"
               autoComplete="email"
               name="email"
               value={email}
@@ -233,7 +233,7 @@ function LoginPage({
                 </button>
               </p>
               <p className="auth-switch-link auth-admin-switch">
-                Institution administrator?{" "}
+              School administrator?{" "}
                 <button type="button" onClick={onAdminLogin}>
                   Sign in separately
                 </button>
@@ -251,12 +251,11 @@ function LoginPage({
               <ShieldCheck size={16} />
             </span>
             <p>
-              Your institution provides your account access. Contact your
-              college administrator if you need help.
+              Your school provides account access. Contact the school office if you need help.
             </p>
           </div>
           <div className="login-footer">
-            © 2025 EduFlow LMS <span>·</span> Made for learning in Kenya
+            © {new Date().getFullYear()} {school.name} <span>·</span> {school.motto}
           </div>
         </div>
       </section>
@@ -312,7 +311,7 @@ function PasswordResetPage({ onUpdatePassword, onBackToLogin }) {
             <span className="login-icon"><LockKeyhole size={18} /></span>
             <div>
               <h2>Choose a new password</h2>
-              <p>Use a strong password for your EduFlow account.</p>
+              <p>Use a strong password for your {school.name} account.</p>
             </div>
           </div>
           <form onSubmit={handleSubmit}>
@@ -361,7 +360,7 @@ function Topbar({ role, profile, onMenu, onExit }) {
         <Menu size={19} />
       </button>
       <div className="topbar-context">
-        <span>EduFlow LMS</span>
+        <span>{school.name}</span>
         <b>/</b>
         <span>{role.label} workspace</span>
       </div>
@@ -445,7 +444,7 @@ function Sidebar({
             <RoleIcon size={17} />
           </div>
           <span>
-              <b>EduFlow workspace</b>
+              <b>{school.shortName} portal</b>
               <small>{role.label} account</small>
           </span>
           <ChevronDown size={14} />
@@ -483,7 +482,7 @@ function Sidebar({
             <span>Return to sign in</span>
           </button>
           <div className="sidebar-version">
-            EduFlow LMS <span>FOUNDATION</span>
+            {school.shortName} <span>LEARNING PORTAL</span>
           </div>
         </div>
       </aside>
@@ -556,7 +555,7 @@ function DashboardLayout({ roleKey, path, profile, children, onExit, onNavigate 
           )}
         </div>
         <footer className="app-footer">
-          <span>© 2025 EduFlow LMS</span>
+          <span>© {new Date().getFullYear()} {school.name}</span>
           <span>Course, assessment and academic records are not connected yet</span>
         </footer>
       </div>
@@ -745,7 +744,7 @@ export default function App() {
           profile: data,
           loading: false,
           error: error
-            ? "We could not load your account profile. Please try again or contact your institution."
+            ? "We could not load your account profile. Please contact the school office for help."
             : null,
         });
       })
@@ -755,7 +754,7 @@ export default function App() {
             userId,
             profile: null,
             loading: false,
-            error: "We could not load your account profile. Please try again or contact your institution.",
+            error: "We could not load your account profile. Please contact the school office for help.",
           });
         }
       });
@@ -868,7 +867,7 @@ export default function App() {
 
       if (destination !== "/admin/dashboard") {
         await supabase.auth.signOut();
-        return "This account does not have active administrator access. Use the regular sign-in option or contact your institution administrator.";
+        return `This account does not have active school administrator access. Contact ${school.name} for help.`;
       }
     }
 
@@ -886,7 +885,7 @@ export default function App() {
 
     if (values.accountType !== "student") {
       return {
-        error: "Lecturer account creation requires a verified institution invitation and approval workflow. Please contact your institution administrator.",
+        error: `Teacher and staff access requires a school invitation and approval. Contact ${school.name} for an invitation.`,
       };
     }
 
@@ -965,7 +964,7 @@ export default function App() {
         profile: data,
         loading: false,
         error: error
-          ? "We could not refresh your account status. Please try again or contact your institution."
+          ? "We could not refresh your account status. Please contact the school office for help."
           : null,
       });
     } catch {
@@ -973,7 +972,7 @@ export default function App() {
         userId,
         profile: null,
         loading: false,
-        error: "We could not refresh your account status. Please try again or contact your institution.",
+        error: "We could not refresh your account status. Please contact the school office for help.",
       });
     }
   };
@@ -1004,7 +1003,7 @@ export default function App() {
     return (
       <AuthStatusPage
         title="Restoring your session"
-        message="Please wait while EduFlow checks your sign-in."
+        message={`Please wait while ${school.shortName} checks your sign-in.`}
       />
     );
   }
@@ -1023,7 +1022,7 @@ export default function App() {
       return (
         <AuthStatusPage
           title="Loading your workspace"
-          message="Checking your institution account and access."
+          message="Checking your school account and access."
         />
       );
     }
@@ -1033,7 +1032,7 @@ export default function App() {
           title="Account profile unavailable"
           message={
             profileState.error ||
-            "We could not find a profile linked to this account. Contact your institution administrator."
+            `We could not find a profile linked to this account. Contact ${school.name} for help.`
           }
           onSignOut={signOut}
         />
@@ -1046,7 +1045,7 @@ export default function App() {
       return (
         <AuthStatusPage
           title="Checking your account access"
-          message="EduFlow is directing you to the workspace allowed for your account."
+          message={`${school.shortName} is opening the workspace allowed for your account.`}
         />
       );
     }
@@ -1067,11 +1066,11 @@ export default function App() {
     const pendingMessage = !emailConfirmed
       ? "Confirm your email using the link from Supabase. If the message is missing, check your spam folder or request a new confirmation email."
       : roleProfile?.role === "lecturer_pending"
-        ? "Your email is confirmed. Lecturer access still needs approval from your institution before you can manage courses or students."
-        : "Your email is confirmed. Your institution must verify and activate your student account before protected learning services are available.";
+        ? "Your email is confirmed. Teacher and staff access still needs school approval before learning services are available."
+        : "Your email is confirmed. The school must verify and activate your student account before protected learning services are available.";
     return (
       <AuthStatusPage
-        title={emailConfirmed ? "Institution approval pending" : "Confirm your email"}
+        title={emailConfirmed ? "School approval pending" : "Confirm your email"}
         message={pendingMessage}
         onSignOut={signOut}
         onRefresh={refreshProfile}
@@ -1084,7 +1083,7 @@ export default function App() {
     return (
       <AuthStatusPage
         title="Account suspended"
-        message="This account is currently suspended. Contact your institution administrator for help."
+        message={`This account is currently suspended. Contact ${school.name} for help.`}
         onSignOut={signOut}
       />
     );
@@ -1096,7 +1095,7 @@ export default function App() {
         title="Account configuration needs attention"
         message={
           profileState.error ||
-          "Your EduFlow profile is missing or has an unsupported role or status. Contact your institution administrator. No access role was assigned automatically."
+          `Your ${school.name} profile is missing or has an unsupported role or status. Contact the school administrator. No access role was assigned automatically.`
         }
         onSignOut={signOut}
       />
