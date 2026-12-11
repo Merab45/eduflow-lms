@@ -107,7 +107,7 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
         <div>
           <span className="eyebrow-label"><ShieldCheck size={14} /> ADMINISTRATION</span>
           <h1>Welcome back, {profile?.full_name?.trim() || "Administrator"}</h1>
-          <p>Manage account approvals and view the school records connected to {school.name}.</p>
+          <p>Manage account approvals and view the {school.name} records.</p>
           <div className="preview-banner-tag"><ShieldCheck size={13} /> Verified administrator access</div>
         </div>
         <div className="welcome-art" aria-hidden="true">
@@ -119,7 +119,7 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
 
       <div className="dashboard-section-heading admin-heading-row">
         <div>
-          <h2>School overview</h2>
+          <h2>College overview</h2>
           <p>Counts come from persistent student, lecturer, course and department records in Supabase.</p>
         </div>
         <Button variant="quiet" onClick={loadOverview} disabled={isLoading}>
@@ -135,8 +135,8 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
         <OverviewMetric icon={UsersRound} label="Total lecturers" value={displayValue(overview?.total_lecturers)} note="Records in the lecturers table" />
         <OverviewMetric icon={BookOpen} label="Total courses" value={overview?.course_data_available ? displayValue(overview?.total_courses) : "—"} note="All course records" />
         <OverviewMetric icon={Building2} label="Total departments" value={overview?.department_data_available ? displayValue(overview?.total_departments) : "—"} note="All department records" />
-        <OverviewMetric icon={UserCheck} label="Pending student approvals" value={displayValue(overview?.pending_student_approvals)} note="Awaiting school review" />
-        <OverviewMetric icon={CheckCheck} label="Pending lecturer approvals" value={displayValue(overview?.pending_lecturer_approvals)} note="Awaiting school review" />
+        <OverviewMetric icon={UserCheck} label="Pending student approvals" value={displayValue(overview?.pending_student_approvals)} note="Awaiting college review" />
+        <OverviewMetric icon={CheckCheck} label="Pending lecturer approvals" value={displayValue(overview?.pending_lecturer_approvals)} note="Awaiting college review" />
       </div>
 
       <div className="lower-grid admin-lower-grid">
@@ -171,8 +171,8 @@ export default function AdministratorDashboard({ profile, onNavigate }) {
         <Card className="next-card admin-quick-actions">
           <span className="next-icon"><ShieldCheck size={17} /></span>
           <span className="eyebrow-label">QUICK ACTIONS</span>
-          <h3>Keep the school moving</h3>
-          <p>Review access requests and manage the Academy learning portal.</p>
+          <h3>Keep the College moving</h3>
+          <p>Review access requests and manage the College learning portal.</p>
           {[
             ["Review pending accounts", "/admin/approvals"],
             ["Manage students", "/admin/students"],

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Button, Card } from "../components/ui.jsx";
 import { supabase } from "../lib/supabase.js";
+import AdminPasswordResetAction from "./AdminPasswordResetAction.jsx";
 
 const pageSize = 25;
 
@@ -143,7 +144,7 @@ export default function AdminLecturersPage() {
         <div>
           <span className="eyebrow-label"><GraduationCap size={14} /> STAFF DIRECTORY</span>
           <h1>Lecturers</h1>
-          <p>Manage persistent teacher and staff records for the school.</p>
+          <p>Manage persistent lecturer and staff records for the College.</p>
         </div>
         <Button variant="quiet" onClick={loadLecturers} disabled={isLoading}>
           <RefreshCw size={15} className={isLoading ? "auth-spinner" : ""} /> Refresh
@@ -152,7 +153,7 @@ export default function AdminLecturersPage() {
 
       {error && <div className="form-notice admin-notice" role="alert"><CircleAlert size={16} /> {error}</div>}
       {notice && <div className="form-notice admin-success-notice" role="status">{notice}</div>}
-      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace reserved .invalid contacts with school verified details before operational use.</div>
+      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace reserved .invalid contacts with College-verified details before operational use.</div>
 
       <Card className="approval-list-card">
         <div className="approval-list-header">
@@ -194,7 +195,7 @@ export default function AdminLecturersPage() {
 
         <div className="table-wrap approval-table-wrap">
           <table className="approval-table admin-students-table">
-            <thead><tr><th>Lecturer</th><th>Lecturer ID</th><th>Department</th><th>Specialization</th><th>Email</th><th>Employment status</th><th>Date employed</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Lecturer</th><th>Staff number</th><th>Department</th><th>Specialization</th><th>Email</th><th>Employment status</th><th>Account status</th><th>Password Management</th><th>Date employed</th><th>Actions</th></tr></thead>
             <tbody>
               {lecturers.map((lecturer) => (
                 <tr key={lecturer.lecturer_record_id}>
@@ -204,11 +205,13 @@ export default function AdminLecturersPage() {
                   <td>{lecturer.subject_specialization}</td>
                   <td>{lecturer.email}</td>
                   <td><span className={`account-status-pill ${lecturer.employment_status === "Active" ? "active" : "pending"}`}>{lecturer.employment_status}</span></td>
+                  <td>{lecturer.account_activation_status || "No portal account"}</td>
+                  <td><AdminPasswordResetAction recordType="lecturer" recordId={lecturer.lecturer_record_id} displayName={`${lecturer.first_name} ${lecturer.last_name}`} email={lecturer.email} authUserId={lecturer.auth_user_id} accountStatus={lecturer.account_activation_status} status={lecturer.password_reset_status} requestedAt={lecturer.last_password_reset_request} onComplete={(message, failed = false) => { (failed ? setError : setNotice)(message); if (!failed) loadLecturers(); }} /></td>
                   <td>{formatDate(lecturer.date_employed)}</td>
                   <td><div className="admin-row-actions"><button className="table-text-action" onClick={() => setViewing(lecturer)} aria-label={`View ${lecturer.first_name} ${lecturer.last_name}`}><Eye size={15} /> View</button><button className="table-text-action" onClick={() => openEditor(lecturer)} aria-label={`Edit ${lecturer.first_name} ${lecturer.last_name}`}><Pencil size={15} /> Edit</button><button className="table-text-action danger" onClick={() => deleteLecturer(lecturer)} aria-label={`Delete ${lecturer.first_name} ${lecturer.last_name}`}><Trash2 size={15} /> Delete</button></div></td>
                 </tr>
               ))}
-              {!isLoading && lecturers.length === 0 && <tr><td className="approval-empty-cell" colSpan="8">{error ? "Lecturer records are unavailable." : "No lecturer records match the selected search and filters."}</td></tr>}
+              {!isLoading && lecturers.length === 0 && <tr><td className="approval-empty-cell" colSpan="10">{error ? "Lecturer records are unavailable." : "No lecturer records match the selected search and filters."}</td></tr>}
             </tbody>
           </table>
         </div>

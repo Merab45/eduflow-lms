@@ -47,7 +47,7 @@ function validateRegistration(values) {
   }
 
   if (!values.email.trim()) {
-    errors.email = "Enter your school email address.";
+    errors.email = "Enter your College email address.";
   } else if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) {
     errors.email = "Enter an email address in a valid format.";
   }
@@ -134,7 +134,7 @@ function RegistrationArtwork() {
         </span>
         <h2>Learning that moves with you.</h2>
         <p>
-          Keep your school learning, coursework and progress connected in one place.
+          Keep your College learning, coursework and progress connected in one place.
         </p>
       </div>
 
@@ -260,7 +260,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
             <span className="register-step-label">JOIN YOUR DIGITAL CAMPUS</span>
             <h1 id="register-title">Create Your {school.shortName} Account</h1>
             <p>
-              Join {school.name}&apos;s digital learning portal and access your courses, assignments and school resources.
+              Join {school.name}&apos;s digital learning portal and access your courses, assignments and College resources.
             </p>
           </div>
 
@@ -323,7 +323,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
                 value={values.email}
                 onChange={updateField}
                 error={errors.email}
-                placeholder="name@school.ac.ke"
+                placeholder="name@college.ac.ke"
                 autoComplete="email"
               />
               <RegistrationField
@@ -343,7 +343,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
                 <div className="register-role-note">
                   <ShieldCheck size={16} />
                   <span>
-                    Teacher and staff accounts require school approval. Contact the school administrator for an invitation. Administrator accounts cannot be created here.
+                    Lecturer and staff accounts require College approval. Contact the College administrator for an invitation. Administrator accounts cannot be created here.
                   </span>
                 </div>
               )}
@@ -490,7 +490,7 @@ export default function CreateAccountPage({ onLogin, onHome, onRegister, authCon
 
           <div className="register-security-note">
             <ShieldCheck size={15} />
-            <span>Passwords are handled by Supabase Auth. Staff access requires school approval.</span>
+            <span>Passwords are handled by Supabase Auth. Staff access requires College approval.</span>
           </div>
         </section>
 

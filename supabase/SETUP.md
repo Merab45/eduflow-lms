@@ -24,6 +24,13 @@ institution.
 9. Run `supabase/migrations/202612090004_student_and_lecturer_management.sql`
    to create the secured `public.students` and `public.lecturers` tables and
    seed exactly 200 fictional student records and 20 fictional lecturer records.
+10. Run `supabase/migrations/202612110001_import_external_course_catalogue.sql`
+    to add source and review fields to the existing courses table, create a
+    source-specific department relationship, and import 147 courses from the
+    2026 Siaya National Polytechnic catalogue as unpublished and pending.
+11. Run `supabase/migrations/202612110002_secure_admin_password_resets.sql`
+    to show linked Auth-account status in the student/lecturer lists and create
+    a private reset-request audit log. The log contains no password or token.
 
 This creates a profile row when an Auth user is created. Row-level security
 allows each signed-in user to read only their own profile. Public signup cannot
@@ -156,3 +163,50 @@ values (
 Set `published` to `true` only after the course information is confirmed.
 Unpublished records remain hidden from the public catalogue. The migration does
 not seed or invent sample courses.
+
+## Imported Siaya National Polytechnic catalogue
+
+The 2026 catalogue import is source data only. Every imported row records
+`source_institution = 'The Siaya National Polytechnic'`, the PDF source URL,
+and `verification_status = 'pending'`; imported courses are not published.
+The public site only shows courses whose verification status is `approved` and
+whose publication flag is true. An administrator must review each imported
+record, approve it only if Lakeview Crest College confirms that it offers that
+course, and publish it separately. Re-running the migration does not duplicate
+the import and does not overwrite existing verified courses. Study mode and
+course descriptions remain blank because the source PDF does not provide them.
+
+The SQL migration has been prepared in this project, but the remote Supabase
+database is changed only after the migrations are applied in the project or
+Supabase SQL Editor. The local `.env.local` contains only the publishable
+browser key, which cannot perform these privileged database writes.
+
+## Administrator-initiated password resets
+
+Password resets go through the `admin-password-reset` Supabase Edge Function.
+The function verifies the caller's confirmed Auth session and trusted active
+administrator profile, confirms the selected directory row is linked to an
+active student or lecturer Auth profile, then asks Supabase Auth to send its
+standard recovery email. The directory's fictional `.invalid` seed addresses
+have no matching Auth account; their reset controls are intentionally disabled.
+
+After applying both migrations, install/use the Supabase CLI, sign in, and link
+the existing project. Configure Edge Function secrets in Supabase (never as
+`VITE_` variables):
+
+```sh
+supabase login
+supabase link --project-ref kjxrkflcxvoxpzywftyx
+supabase functions deploy admin-password-reset
+supabase secrets set ALLOWED_APP_ORIGINS="https://merab45.github.io,http://localhost:5180"
+supabase secrets set PUBLIC_APP_URL="https://merab45.github.io/eduflow-lms"
+supabase secrets set LOCAL_APP_URL="http://localhost:5180"
+```
+
+Supabase provides the project URL, anon/publishable key, and service-role key
+inside the Edge Function runtime. Keep the service-role key there only. Make
+sure Supabase Auth has SMTP configured and its allowed Redirect URLs include
+`https://merab45.github.io/eduflow-lms/**` and `http://localhost:5180/**`.
+Reset links return to the existing password-reset route. Do not mark this flow
+operational until the function is deployed and a real student/lecturer test
+account successfully receives and uses a reset email.

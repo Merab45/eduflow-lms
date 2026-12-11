@@ -1,7 +1,7 @@
 import { GraduationCap } from "lucide-react";
 import { school } from "../config/school.js";
 
-/** Lakeview Crest Academy wordmark shared by the public and workspace interfaces. */
+/** Lakeview Crest College wordmark shared by the public and workspace interfaces. */
 export function Brand({ inverse = false, onClick }) {
   return (
     <a

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Building2,
+  Check,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
   Eye,
   FileBarChart,
+  FileDown,
   GraduationCap,
   LoaderCircle,
   Pencil,
@@ -22,6 +24,7 @@ import {
 } from "lucide-react";
 import { Button, Card } from "../components/ui.jsx";
 import { supabase } from "../lib/supabase.js";
+import AdminPasswordResetAction from "./AdminPasswordResetAction.jsx";
 
 function PageHeading({ icon: Icon, label, title, description, onRefresh, isLoading }) {
   return (
@@ -229,9 +232,9 @@ export function AdminStudentsPage() {
 
   return (
     <section className="admin-page-content">
-      <PageHeading icon={GraduationCap} label="STUDENT DIRECTORY" title="Students" description="Manage persistent student records for the school." onRefresh={load} isLoading={isLoading} />
+      <PageHeading icon={GraduationCap} label="STUDENT DIRECTORY" title="Students" description="Manage persistent student records for the College." onRefresh={load} isLoading={isLoading} />
       <AdminNotice error={error} notice={notice} />
-      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace the reserved .invalid contacts with school verified details before operational use.</div>
+      <div className="approval-security-note admin-demo-note" role="note">Seeded entries are fictional directory records and are not login accounts. Replace the reserved .invalid contacts with College-verified details before operational use.</div>
       <Card className="approval-list-card">
         <div className="approval-list-header">
           <div><h2><UsersRound size={17} /> Student records</h2><p>{isLoading ? "Loading student records…" : `${total} student${total === 1 ? "" : "s"} in the filtered results`}</p></div>
@@ -261,10 +264,10 @@ export function AdminStudentsPage() {
         </form>}
         {viewing && <div className="admin-edit-form"><div className="admin-form-heading"><div><b>{viewing.first_name} {viewing.last_name}</b><small>Student profile · {viewing.admission_number}</small></div><button type="button" className="icon-button" aria-label="Close student details" onClick={() => setViewing(null)}><X size={16} /></button></div><p>{viewing.email} · {viewing.phone}</p><p>{viewing.course_enrolled} · {viewing.department} · {viewing.academic_year}</p><p>{viewing.gender} · {viewing.student_status} · Registered {dateLabel(viewing.registration_date)}</p></div>}
         <div className="table-wrap approval-table-wrap"><table className="approval-table admin-students-table">
-          <thead><tr><th>Student</th><th>Admission number</th><th>Course</th><th>Department</th><th>Email</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Student</th><th>Admission number</th><th>Course</th><th>Department</th><th>Email</th><th>Directory status</th><th>Account status</th><th>Password Management</th><th>Registered</th><th>Actions</th></tr></thead>
           <tbody>
-            {rows.map((row) => <tr key={row.student_id}><td><span className="approval-applicant-name">{row.first_name} {row.last_name}</span><span className="approval-email">{row.academic_year}</span></td><td>{row.admission_number}</td><td>{row.course_enrolled}</td><td>{row.department}</td><td>{row.email}</td><td><span className={`account-status-pill ${row.student_status.toLowerCase()}`}>{row.student_status}</span></td><td>{dateLabel(row.registration_date)}</td><td><div className="admin-row-actions"><button className="table-text-action" onClick={() => setViewing(row)} aria-label={`View ${row.first_name} ${row.last_name}`}><Eye size={15} /> View</button><button className="table-text-action" onClick={() => openEditor(row)} aria-label={`Edit ${row.first_name} ${row.last_name}`}><Pencil size={15} /> Edit</button><button className="table-text-action danger" onClick={() => deleteStudent(row)} aria-label={`Delete ${row.first_name} ${row.last_name}`}><Trash2 size={15} /> Delete</button></div></td></tr>)}
-            {!isLoading && !rows.length && <tr><td className="approval-empty-cell" colSpan="8">{error ? "Student records are unavailable." : "No student records match the selected search and filters."}</td></tr>}
+            {rows.map((row) => <tr key={row.student_id}><td><span className="approval-applicant-name">{row.first_name} {row.last_name}</span><span className="approval-email">{row.academic_year}</span></td><td>{row.admission_number}</td><td>{row.course_enrolled}</td><td>{row.department}</td><td>{row.email}</td><td><span className={`account-status-pill ${row.student_status.toLowerCase()}`}>{row.student_status}</span></td><td>{row.account_activation_status || "No portal account"}</td><td><AdminPasswordResetAction recordType="student" recordId={row.student_id} displayName={`${row.first_name} ${row.last_name}`} email={row.email} authUserId={row.auth_user_id} accountStatus={row.account_activation_status} status={row.password_reset_status} requestedAt={row.last_password_reset_request} onComplete={(message, failed = false) => { (failed ? setError : setNotice)(message); if (!failed) load(); }} /></td><td>{dateLabel(row.registration_date)}</td><td><div className="admin-row-actions"><button className="table-text-action" onClick={() => setViewing(row)} aria-label={`View ${row.first_name} ${row.last_name}`}><Eye size={15} /> View</button><button className="table-text-action" onClick={() => openEditor(row)} aria-label={`Edit ${row.first_name} ${row.last_name}`}><Pencil size={15} /> Edit</button><button className="table-text-action danger" onClick={() => deleteStudent(row)} aria-label={`Delete ${row.first_name} ${row.last_name}`}><Trash2 size={15} /> Delete</button></div></td></tr>)}
+            {!isLoading && !rows.length && <tr><td className="approval-empty-cell" colSpan="10">{error ? "Student records are unavailable." : "No student records match the selected search and filters."}</td></tr>}
           </tbody>
         </table></div>
         <div className="admin-pagination"><span>Page {total ? page + 1 : 0} of {Math.max(1, Math.ceil(total / pageSize))} · Showing up to {pageSize} records per page</span><div><Button variant="quiet" onClick={() => setPage(Math.max(0, page - 1))} disabled={page === 0 || isLoading}><ChevronLeft size={15} /> Previous</Button><Button variant="quiet" onClick={() => setPage(page + 1)} disabled={isLoading || (page + 1) * pageSize >= total}>Next <ChevronRight size={15} /></Button></div></div>
@@ -274,19 +277,28 @@ export function AdminStudentsPage() {
   );
 }
 
-const blankCourse = { name: "", course_code: "", department: "", level: "", duration: "", entry_requirements: "", description: "", published: false };
+const blankCourse = { name: "", course_code: "", department: "", level: "", duration: "", entry_requirements: "", description: "", examining_body: "", study_mode: "", intake: "", published: false, verification_status: "approved" };
 
 export function AdminCoursesPage() {
   const state = useAdminRpc("admin_list_courses", { p_search: null });
+  const counts = useAdminRpc("admin_get_course_counts");
   const [search, setSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [levelFilter, setLevelFilter] = useState("");
+  const [verificationFilter, setVerificationFilter] = useState("");
   const [course, setCourse] = useState(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const rows = state.data ?? [];
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return rows.filter((row) => !needle || [row.name, row.course_code, row.department, row.level].some((value) => String(value ?? "").toLowerCase().includes(needle)));
-  }, [rows, search]);
+    return rows.filter((row) => (!needle || [row.name, row.course_code, row.department, row.level].some((value) => String(value ?? "").toLowerCase().includes(needle)))
+      && (!departmentFilter || row.department === departmentFilter)
+      && (!levelFilter || row.level === levelFilter)
+      && (!verificationFilter || row.verification_status === verificationFilter));
+  }, [rows, search, departmentFilter, levelFilter, verificationFilter]);
+  const departments = [...new Set(rows.map((row) => row.department).filter(Boolean))].sort();
+  const levels = [...new Set(rows.map((row) => row.level).filter(Boolean))].sort();
 
   const saveCourse = async (event) => {
     event.preventDefault();
@@ -308,7 +320,10 @@ export function AdminCoursesPage() {
         p_duration: course.duration,
         p_entry_requirements: course.entry_requirements,
         p_description: course.description,
-        p_published: course.published,
+        p_published: Boolean(course.published && course.verification_status === "approved"),
+        p_examining_body: course.examining_body,
+        p_study_mode: course.study_mode,
+        p_intake: course.intake,
       }));
     } catch {
       error = new Error("Course save request failed.");
@@ -319,18 +334,58 @@ export function AdminCoursesPage() {
       setCourse(null);
       setNotice("Course details were saved in Supabase.");
       await state.load();
+      await counts.load();
     }
     setSaving(false);
   };
 
+  const reviewCourse = async (row, approved) => {
+    const action = approved ? "approve" : "reject";
+    if (!window.confirm(`${action === "approve" ? "Approve" : "Reject"} ${row.name} from ${row.source_institution}? ${approved ? "It will remain unpublished until you publish it." : "It will be hidden from the public catalogue."}`)) return;
+    const { error } = await supabase.rpc("admin_review_course", { p_course_id: row.course_id, p_approved: approved });
+    if (error) state.setError(`Course could not be ${action}d. Confirm the latest course management migration is applied.`);
+    else { setNotice(`Course ${action}d. ${approved ? "It is still unpublished." : "It is now hidden."}`); await state.load(); await counts.load(); }
+  };
+
+  const togglePublication = async (row) => {
+    const { error } = await supabase.rpc("admin_set_course_published", { p_course_id: row.course_id, p_published: !row.published });
+    if (error) state.setError("Publication status could not be changed. Only an approved course can be published.");
+    else { setNotice(row.published ? "Course unpublished." : "Approved course published."); await state.load(); await counts.load(); }
+  };
+
+  const deleteCourse = async (row) => {
+    if (!window.confirm(`Permanently delete ${row.name} (${row.course_code || "no code"}) from the course catalogue?`)) return;
+    const { error } = await supabase.rpc("admin_delete_course", { p_course_id: row.course_id });
+    if (error) state.setError("Course could not be deleted.");
+    else { setNotice("Course deleted from Supabase."); await state.load(); await counts.load(); }
+  };
+
+  const exportCourses = () => {
+    const columns = ["name", "course_code", "department", "level", "entry_requirements", "duration", "examining_body", "study_mode", "intake", "source_institution", "verification_status", "published"];
+    const csvCell = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+    const csv = [columns.join(","), ...visible.map((row) => columns.map((column) => csvCell(row[column])).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "lakeview-course-catalogue.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <section className="admin-page-content">
-      <PageHeading icon={BookOpen} label="PROGRAMME CATALOGUE" title="Courses" description="Maintain verified course details and control which courses appear in the public catalogue." onRefresh={state.load} isLoading={state.isLoading} />
+      <PageHeading icon={BookOpen} label="PROGRAMME CATALOGUE" title="Courses" description="Review source catalogue records, verify Lakeview programmes, and control publication." onRefresh={() => { state.load(); counts.load(); }} isLoading={state.isLoading} />
       <AdminNotice error={state.error} notice={notice} />
       <Card className="approval-list-card">
-        <div className="approval-list-header"><div><h2><BookOpen size={17} /> Course records</h2><p>{state.isLoading ? "Loading courses…" : `${visible.length} course${visible.length === 1 ? "" : "s"} shown`}</p></div><div className="admin-page-actions"><SearchBox value={search} onChange={setSearch} placeholder="Search courses" /><Button onClick={() => setCourse({ ...blankCourse })}><Plus size={16} /> Add course</Button></div></div>
+        <div className="admin-course-counts">{[["Total", counts.data?.total], ["Pending verification", counts.data?.pending], ["Approved", counts.data?.approved], ["Published", counts.data?.published]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value ?? "—"}</strong></div>)}</div>
+        <div className="approval-list-header"><div><h2><BookOpen size={17} /> Course records</h2><p>{state.isLoading ? "Loading courses…" : `${visible.length} course${visible.length === 1 ? "" : "s"} shown`}</p></div><div className="admin-page-actions"><SearchBox value={search} onChange={setSearch} placeholder="Search name, code or department" /><Button variant="quiet" onClick={exportCourses}><FileDown size={16} /> Export CSV</Button><Button onClick={() => setCourse({ ...blankCourse })}><Plus size={16} /> Add course</Button></div></div>
+        <div className="admin-directory-filters">
+          <label className="admin-filter-field">Department<select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{departments.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="admin-filter-field">Qualification level<select value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}><option value="">All levels</option>{levels.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="admin-filter-field">Verification<select value={verificationFilter} onChange={(event) => setVerificationFilter(event.target.value)}><option value="">All records</option><option value="pending">Pending verification</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+        </div>
         {course && <form className="admin-edit-form" onSubmit={saveCourse}>
-          <div className="admin-form-heading"><div><b>{course.id ? "Edit course" : "Add a course"}</b><small>Only publish school-verified programme details.</small></div><button type="button" className="icon-button" aria-label="Close course form" onClick={() => setCourse(null)}><X size={16} /></button></div>
+          <div className="admin-form-heading"><div><b>{course.id ? "Edit course" : "Add a course"}</b><small>Only publish College-verified programme details.</small></div><button type="button" className="icon-button" aria-label="Close course form" onClick={() => setCourse(null)}><X size={16} /></button></div>
           <div className="admin-form-grid">
             <label>Course name<input required maxLength="180" value={course.name} onChange={(e) => setCourse({ ...course, name: e.target.value })} /></label>
             <label>Course code<input maxLength="80" value={course.course_code} onChange={(e) => setCourse({ ...course, course_code: e.target.value })} /></label>
@@ -338,14 +393,17 @@ export function AdminCoursesPage() {
             <label>Level<input required maxLength="80" value={course.level} onChange={(e) => setCourse({ ...course, level: e.target.value })} placeholder="e.g. Diploma" /></label>
             <label>Duration<input maxLength="80" value={course.duration ?? ""} onChange={(e) => setCourse({ ...course, duration: e.target.value })} /></label>
             <label>Entry requirements<input value={course.entry_requirements ?? ""} onChange={(e) => setCourse({ ...course, entry_requirements: e.target.value })} /></label>
+            <label>Examining body<input value={course.examining_body ?? ""} onChange={(e) => setCourse({ ...course, examining_body: e.target.value })} /></label>
+            <label>Study mode<input value={course.study_mode ?? ""} onChange={(e) => setCourse({ ...course, study_mode: e.target.value })} placeholder="Leave blank if unconfirmed" /></label>
+            <label>Intake<input value={course.intake ?? ""} onChange={(e) => setCourse({ ...course, intake: e.target.value })} placeholder="Leave blank if unconfirmed" /></label>
             <label className="admin-form-wide">Public description<textarea rows="3" value={course.description ?? ""} onChange={(e) => setCourse({ ...course, description: e.target.value })} /></label>
-            <label className="admin-form-check"><input type="checkbox" checked={course.published} onChange={(e) => setCourse({ ...course, published: e.target.checked })} /> Publish in the public catalogue</label>
+            <label className="admin-form-check"><input type="checkbox" checked={course.published} disabled={Boolean(course.source_institution && course.verification_status !== "approved")} onChange={(e) => setCourse({ ...course, published: e.target.checked })} /> {course.source_institution && course.verification_status !== "approved" ? "Approve the source record before publication" : "Publish in the public catalogue"}</label>
           </div>
           <Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : <Save size={16} />} Save course</Button>
         </form>}
-        <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Course</th><th>Department</th><th>Level</th><th>Duration</th><th>Visibility</th><th /></tr></thead><tbody>
-          {visible.map((row) => <tr key={row.course_id}><td><span className="approval-applicant-name">{row.name}</span><span className="approval-email">{row.course_code || "No course code"}</span></td><td>{row.department}</td><td>{row.level}</td><td>{row.duration || "—"}</td><td><span className={`account-status-pill ${row.published ? "active" : "pending"}`}>{row.published ? "Published" : "Draft"}</span></td><td><button className="table-text-action" onClick={() => setCourse({ ...row, id: row.course_id })}>Edit</button></td></tr>)}
-          {!state.isLoading && !visible.length && <tr><td className="approval-empty-cell" colSpan="6">{state.error ? "Course records are unavailable until the catalogue management migration is applied." : rows.length ? "No courses match this search." : "No course records yet. Add school-verified details to start the catalogue."}</td></tr>}
+        <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Course</th><th>Department</th><th>Level</th><th>Duration</th><th>Exam body</th><th>Source</th><th>Verification</th><th>Publication</th><th>Actions</th></tr></thead><tbody>
+          {visible.map((row) => <tr key={row.course_id}><td><span className="approval-applicant-name">{row.name}</span><span className="approval-email">{row.course_code || "No course code"}</span></td><td>{row.department}</td><td>{row.level}</td><td>{row.duration || "—"}</td><td>{row.examining_body || "—"}</td><td>{row.source_institution ? <a href={row.source_url} target="_blank" rel="noreferrer">{row.source_institution}</a> : "Lakeview Crest"}</td><td><span className={`account-status-pill ${row.verification_status === "approved" ? "active" : row.verification_status === "rejected" ? "suspended" : "pending"}`}>{row.verification_status || "approved"}</span></td><td>{row.published ? "Published" : "Unpublished"}</td><td><div className="admin-row-actions"><button className="table-text-action" onClick={() => setCourse({ ...row, id: row.course_id })}><Pencil size={14} /> Edit</button>{row.source_institution && row.verification_status !== "approved" && <><button className="table-text-action" onClick={() => reviewCourse(row, true)}><Check size={14} /> Approve</button><button className="table-text-action danger" onClick={() => reviewCourse(row, false)}><X size={14} /> Reject</button></>}{row.verification_status === "approved" && <button className="table-text-action" onClick={() => togglePublication(row)}>{row.published ? "Unpublish" : "Publish"}</button>}<button className="table-text-action danger" onClick={() => deleteCourse(row)}><Trash2 size={14} /> Delete</button></div></td></tr>)}
+          {!state.isLoading && !visible.length && <tr><td className="approval-empty-cell" colSpan="9">{state.error ? "Course records are unavailable until the catalogue management migration is applied." : rows.length ? "No courses match these filters." : "No course records yet. Apply the catalogue migration to import pending source records."}</td></tr>}
         </tbody></table></div>
       </Card>
     </section>
@@ -386,13 +444,13 @@ export function AdminDepartmentsPage() {
 
   return (
     <section className="admin-page-content">
-      <PageHeading icon={Building2} label="ACADEMIC STRUCTURE" title="Departments" description="Maintain the school department directory used to organise its course catalogue." onRefresh={state.load} isLoading={state.isLoading} />
+      <PageHeading icon={Building2} label="ACADEMIC STRUCTURE" title="Departments" description="Maintain the College department directory used to organise its course catalogue." onRefresh={state.load} isLoading={state.isLoading} />
       <AdminNotice error={state.error} notice={notice} />
       <div className="admin-departments-layout">
         <Card className="approval-list-card"><div className="approval-list-header"><div><h2><Building2 size={17} /> Department directory</h2><p>{state.isLoading ? "Loading departments…" : `${(state.data ?? []).length} department${(state.data ?? []).length === 1 ? "" : "s"}`}</p></div></div>
           <div className="table-wrap approval-table-wrap"><table className="approval-table"><thead><tr><th>Department</th><th>Code</th><th>Added</th></tr></thead><tbody>{(state.data ?? []).map((row) => <tr key={row.department_id}><td>{row.name}</td><td>{row.code || "—"}</td><td>{dateLabel(row.created_at)}</td></tr>)}{!state.isLoading && !(state.data ?? []).length && <tr><td className="approval-empty-cell" colSpan="3">{state.error ? "Department records are unavailable." : "No departments added yet."}</td></tr>}</tbody></table></div>
         </Card>
-        <Card className="admin-add-card"><span className="quick-access-icon"><Plus size={18} /></span><h2>Add a department</h2><p>Use the school’s official name and optional short code.</p><form className="admin-add-form" onSubmit={addDepartment}><label>Department name<input required maxLength="120" value={name} onChange={(e) => setName(e.target.value)} /></label><label>Department code<input maxLength="24" value={code} onChange={(e) => setCode(e.target.value)} /></label><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : <Plus size={16} />} Add department</Button></form></Card>
+        <Card className="admin-add-card"><span className="quick-access-icon"><Plus size={18} /></span><h2>Add a department</h2><p>Use the College’s official name and optional short code.</p><form className="admin-add-form" onSubmit={addDepartment}><label>Department name<input required maxLength="120" value={name} onChange={(e) => setName(e.target.value)} /></label><label>Department code<input maxLength="24" value={code} onChange={(e) => setCode(e.target.value)} /></label><Button type="submit" disabled={saving}>{saving ? <LoaderCircle className="auth-spinner" size={16} /> : <Plus size={16} />} Add department</Button></form></Card>
       </div>
     </section>
   );
@@ -411,7 +469,7 @@ export function AdminReportsPage() {
   ];
   return (
     <section className="admin-page-content">
-      <PageHeading icon={FileBarChart} label="SCHOOL REPORTS" title="Reports" description="Live account and approval totals available from the school records." onRefresh={state.load} isLoading={state.isLoading} />
+      <PageHeading icon={FileBarChart} label="COLLEGE REPORTS" title="Reports" description="Live account and approval totals available from the College records." onRefresh={state.load} isLoading={state.isLoading} />
       <AdminNotice error={state.error} />
       <div className="metric-grid admin-report-grid">{metrics.map(([label, value]) => <Card className="metric-card admin-report-metric" key={label}><span className="placeholder-value">{state.isLoading ? "…" : value ?? "—"}</span><b>{label}</b><small>Live count from the Supabase administration overview.</small></Card>)}</div>
       <Card className="approval-list-card admin-report-note"><h2>Report coverage</h2><p>Current reports cover active student and lecturer profiles and pending approvals. Course reporting, attendance, exams, assignments, and academic results will appear when those data sources are connected.</p></Card>

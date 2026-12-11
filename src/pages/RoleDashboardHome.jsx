@@ -69,7 +69,7 @@ function StudentHome({ profile }) {
       <div className="dashboard-section-heading">
         <div>
           <h2>Your learning</h2>
-          <p>Course and academic activity will appear here when the school catalogue is connected.</p>
+          <p>Course and academic activity will appear here when the college catalogue is connected.</p>
         </div>
         <span className="not-live-badge"><span /> WAITING FOR DATA</span>
       </div>
@@ -94,7 +94,7 @@ function LecturerHome({ profile }) {
       <div className="dashboard-section-heading">
         <div>
           <h2>Teaching overview</h2>
-          <p>Teaching assignments and student activity will appear after school records are connected.</p>
+          <p>Teaching assignments and student activity will appear after college records are connected.</p>
         </div>
         <span className="not-live-badge"><span /> WAITING FOR DATA</span>
       </div>

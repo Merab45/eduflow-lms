@@ -36,6 +36,7 @@ import {
   AdminStudentsPage,
 } from "./pages/AdminWorkspacePages.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import CollegeInfoPage from "./pages/CollegeInfoPage.jsx";
 
 /** Public sign-in interface connected to Supabase Auth. */
 function LoginPage({
@@ -141,12 +142,12 @@ function LoginPage({
               {school.motto.split(",")[1]?.trim() || "Every learner can lead."}
             </h1>
             <p>
-              A welcoming school community where learners grow, explore and prepare for what comes next.
+              A welcoming college community where learners grow, explore and prepare for what comes next.
             </p>
           </div>
           <div className="showcase-foot">
             <span>LEARNING TODAY, LEADING TOMORROW</span>
-            <span>OFFICIAL SCHOOL WEBSITE</span>
+            <span>OFFICIAL COLLEGE WEBSITE</span>
           </div>
         </div>
       </section>
@@ -181,7 +182,7 @@ function LoginPage({
               label="Email address"
               icon={Mail}
               type="email"
-              placeholder="Your school email address"
+              placeholder="Your college email address"
               autoComplete="email"
               name="email"
               value={email}
@@ -233,7 +234,7 @@ function LoginPage({
                 </button>
               </p>
               <p className="auth-switch-link auth-admin-switch">
-              School administrator?{" "}
+              College administrator?{" "}
                 <button type="button" onClick={onAdminLogin}>
                   Sign in separately
                 </button>
@@ -251,7 +252,7 @@ function LoginPage({
               <ShieldCheck size={16} />
             </span>
             <p>
-              Your school provides account access. Contact the school office if you need help.
+              Lakeview Crest College provides account access. Contact the College office if you need help.
             </p>
           </div>
           <div className="login-footer">
@@ -744,7 +745,7 @@ export default function App() {
           profile: data,
           loading: false,
           error: error
-            ? "We could not load your account profile. Please contact the school office for help."
+            ? "We could not load your account profile. Please contact the College office for help."
             : null,
         });
       })
@@ -754,7 +755,7 @@ export default function App() {
             userId,
             profile: null,
             loading: false,
-            error: "We could not load your account profile. Please contact the school office for help.",
+            error: "We could not load your account profile. Please contact the College office for help.",
           });
         }
       });
@@ -780,14 +781,20 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [path]);
 
-  const navigateTo = (destination) => {
-    if (path !== destination) {
+  const navigateTo = (destination, courseId = null) => {
+    const currentCourseId = new URL(window.location.href).searchParams.get("id");
+    if (path !== destination || (destination === "/course" && String(courseId ?? "") !== String(currentCourseId ?? ""))) {
       const url = new URL(window.location.href);
 
       if (destination === "/") {
         url.searchParams.delete("page");
       } else {
         url.searchParams.set("page", destination.slice(1));
+      }
+      if (destination === "/course" && courseId) {
+        url.searchParams.set("id", String(courseId));
+      } else {
+        url.searchParams.delete("id");
       }
       url.hash = "";
 
@@ -867,7 +874,7 @@ export default function App() {
 
       if (destination !== "/admin/dashboard") {
         await supabase.auth.signOut();
-        return `This account does not have active school administrator access. Contact ${school.name} for help.`;
+        return `This account does not have active College administrator access. Contact ${school.name} for help.`;
       }
     }
 
@@ -885,12 +892,12 @@ export default function App() {
 
     if (values.accountType !== "student") {
       return {
-        error: `Teacher and staff access requires a school invitation and approval. Contact ${school.name} for an invitation.`,
+        error: `Lecturer and staff access requires a College invitation and approval. Contact ${school.name} for an invitation.`,
       };
     }
 
     const redirectUrl = new URL(window.location.href);
-    redirectUrl.searchParams.set("page", "login");
+    redirectUrl.searchParams.set("page", "password-reset");
     redirectUrl.hash = "";
 
     const { data, error } = await supabase.auth.signUp({
@@ -964,7 +971,7 @@ export default function App() {
         profile: data,
         loading: false,
         error: error
-          ? "We could not refresh your account status. Please contact the school office for help."
+          ? "We could not refresh your account status. Please contact the College office for help."
           : null,
       });
     } catch {
@@ -972,7 +979,7 @@ export default function App() {
         userId,
         profile: null,
         loading: false,
-        error: "We could not refresh your account status. Please contact the school office for help.",
+        error: "We could not refresh your account status. Please contact the College office for help.",
       });
     }
   };
@@ -1022,7 +1029,7 @@ export default function App() {
       return (
         <AuthStatusPage
           title="Loading your workspace"
-          message="Checking your school account and access."
+          message="Checking your College account and access."
         />
       );
     }
@@ -1066,11 +1073,11 @@ export default function App() {
     const pendingMessage = !emailConfirmed
       ? "Confirm your email using the link from Supabase. If the message is missing, check your spam folder or request a new confirmation email."
       : roleProfile?.role === "lecturer_pending"
-        ? "Your email is confirmed. Teacher and staff access still needs school approval before learning services are available."
-        : "Your email is confirmed. The school must verify and activate your student account before protected learning services are available.";
+        ? "Your email is confirmed. Lecturer and staff access still needs College approval before learning services are available."
+        : "Your email is confirmed. The College must verify and activate your student account before protected learning services are available.";
     return (
       <AuthStatusPage
-        title={emailConfirmed ? "School approval pending" : "Confirm your email"}
+        title={emailConfirmed ? "College approval pending" : "Confirm your email"}
         message={pendingMessage}
         onSignOut={signOut}
         onRefresh={refreshProfile}
@@ -1095,7 +1102,7 @@ export default function App() {
         title="Account configuration needs attention"
         message={
           profileState.error ||
-          `Your ${school.name} profile is missing or has an unsupported role or status. Contact the school administrator. No access role was assigned automatically.`
+          `Your ${school.name} profile is missing or has an unsupported role or status. Contact the College administrator. No access role was assigned automatically.`
         }
         onSignOut={signOut}
       />
@@ -1144,11 +1151,26 @@ export default function App() {
     );
   }
 
+  if (["/about", "/academics", "/admissions", "/campus-life", "/news", "/contact", "/course"].includes(path)) {
+    return (
+      <CollegeInfoPage
+        page={path}
+        courseId={new URL(window.location.href).searchParams.get("id")}
+        onNavigate={navigateTo}
+        onLogin={openLogin}
+        onAdminLogin={openAdminLogin}
+        onRegister={openRegister}
+      />
+    );
+  }
+
   return (
     <HomePage
       onLogin={openLogin}
       onAdminLogin={openAdminLogin}
       onSignOut={signOut}
+      onNavigate={navigateTo}
+      onRegister={openRegister}
       user={authSession?.user ?? null}
       profile={roleProfile}
     />
@@ -1168,6 +1190,13 @@ function getCurrentPage() {
       "/verification-pending",
       "/account-suspended",
       "/account-configuration-error",
+      "/about",
+      "/academics",
+      "/admissions",
+      "/campus-life",
+      "/news",
+      "/contact",
+      "/course",
     ];
     if (publicRoutes.includes(candidate)) return true;
 

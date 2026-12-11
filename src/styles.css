@@ -2343,3 +2343,17 @@ td {
 .login-page-kenya .login-footer {
   color: #7e8da3;
 }
+.admin-course-counts { margin: 0 0 18px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.admin-course-counts > div { padding: 14px 16px; display: grid; gap: 5px; border: 1px solid #e4ebf4; border-radius: 12px; background: #f8fbff; }
+.admin-course-counts span { color: #667991; font-size: 11px; }
+.admin-course-counts strong { color: #123b70; font-size: 22px; }
+.admin-row-actions { max-width: 360px; flex-wrap: wrap; }
+.admin-row-actions .table-text-action { white-space: nowrap; }
+.admin-password-reset-cell { min-width: 175px; display: grid; justify-items: start; gap: 7px; }
+.admin-password-reset-cell > small { color: #7788a0; font-size: 10px; line-height: 1.35; }
+.admin-password-reset-cell > button:disabled { color: #97a4b6; cursor: not-allowed; }
+.admin-row-actions { min-width: 190px; }
+
+@media (max-width: 700px) {
+  .admin-course-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
