@@ -31,15 +31,17 @@ Deno.serve(async (request) => {
 
   let admissionNumber = "";
   let email = "";
+  let fullName = "";
   try {
     const body = await request.json();
     admissionNumber = String(body.admissionNumber ?? "").trim();
     email = String(body.email ?? "").trim().toLowerCase();
+    fullName = String(body.fullName ?? "").trim();
   } catch {
     return response(400, { error: "Enter the admission number and registered institution email." }, origin);
   }
-  if (!admissionNumber || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return response(400, { error: "Enter a valid registered institution email and admission number." }, origin);
+  if (!admissionNumber || !fullName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return response(400, { error: "Enter your full name, admission number and a valid registered institution email." }, origin);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -48,6 +50,7 @@ Deno.serve(async (request) => {
   const { data, error } = await admin.rpc("student_registration_check", {
     p_admission_number: admissionNumber,
     p_email: email,
+    p_full_name: fullName,
   });
   if (error) {
     console.error("Student registration eligibility RPC failed", error.code);
@@ -59,6 +62,7 @@ Deno.serve(async (request) => {
     DEMO_RECORD_NOT_ELIGIBLE: "This is a demonstration record and cannot be used to create a student account.",
     STUDENT_INACTIVE: "This student record is inactive. Contact the institution office for assistance.",
     STUDENT_DETAILS_DO_NOT_MATCH: "The admission number and email do not match the institution's student record.",
+    FULL_NAME_DOES_NOT_MATCH: "The full name does not match the name on the student record.",
     STUDENT_ACCOUNT_ALREADY_LINKED: "This student already has a portal account. Use Student Login or reset its password.",
     EMAIL_ALREADY_REGISTERED: "An account already uses this email. Use Student Login or request a password reset.",
   };

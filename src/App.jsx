@@ -1124,6 +1124,7 @@ export default function App() {
       body: {
         admissionNumber: values.identity.trim(),
         email: values.email.trim().toLowerCase(),
+        fullName: values.fullName.trim(),
       },
     });
     if (eligibilityError) {

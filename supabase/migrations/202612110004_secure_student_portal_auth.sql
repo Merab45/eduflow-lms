@@ -71,7 +71,8 @@ $$;
 -- still repeats all checks inside the trusted database trigger at account creation.
 create or replace function public.student_registration_check(
   p_admission_number text,
-  p_email text
+  p_email text,
+  p_full_name text
 )
 returns jsonb
 language plpgsql
@@ -103,6 +104,11 @@ begin
     return jsonb_build_object('eligible', false, 'code', 'STUDENT_DETAILS_DO_NOT_MATCH');
   end if;
 
+  if regexp_replace(lower(btrim(concat_ws(' ', v_student.first_name, v_student.last_name))), '[[:space:]]+', ' ', 'g')
+     <> regexp_replace(lower(btrim(coalesce(p_full_name, ''))), '[[:space:]]+', ' ', 'g') then
+    return jsonb_build_object('eligible', false, 'code', 'FULL_NAME_DOES_NOT_MATCH');
+  end if;
+
   if v_student.auth_user_id is not null or exists (
     select 1 from public.profiles profile
     where lower(profile.admission_number) = lower(v_student.admission_number)
@@ -124,9 +130,10 @@ end;
 $$;
 
 revoke all on function public.student_portal_login_target(text) from public, anon, authenticated;
-revoke all on function public.student_registration_check(text, text) from public, anon, authenticated;
+drop function if exists public.student_registration_check(text, text);
+revoke all on function public.student_registration_check(text, text, text) from public, anon, authenticated;
 grant execute on function public.student_portal_login_target(text) to service_role;
-grant execute on function public.student_registration_check(text, text) to service_role;
+grant execute on function public.student_registration_check(text, text, text) to service_role;
 
 -- Public signup requests carrying a student ID must match one real, active
 -- directory record. The database row, not browser-submitted metadata, supplies
@@ -164,7 +171,9 @@ begin
   if not found
     or v_student.is_demo
     or v_student.student_status <> 'Active'
-    or lower(v_student.email) <> lower(new.email) then
+    or lower(v_student.email) <> lower(new.email)
+    or regexp_replace(lower(btrim(concat_ws(' ', v_student.first_name, v_student.last_name))), '[[:space:]]+', ' ', 'g')
+       <> regexp_replace(lower(btrim(coalesce(new.raw_user_meta_data ->> 'full_name', ''))), '[[:space:]]+', ' ', 'g') then
     raise exception 'Student record is not eligible for portal registration.'
       using errcode = 'P0001';
   end if;
